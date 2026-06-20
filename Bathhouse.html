@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Queen's Quest: The Bathhouse Run</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0e2f7; /* Light lavender background */
+            color: #3d2c5a; /* Dark purple text */
+            overscroll-behavior: none; /* Prevents pull-to-refresh on mobile */
+        }
+        .game-container {
+            max-width: 900px;
+            margin: 20px auto;
+            padding: 20px;
+            background-color: #fff;
+            border-radius: 16px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+        }
+        .btn {
+            padding: 10px 18px;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease-in-out;
+            border: none;
+        }
+        .btn-primary {
+            background-color: #8a4cac; /* Purple */
+            color: white;
+        }
+        .btn-primary:hover {
+            background-color: #703d8c;
+        }
+        .btn-secondary {
+            background-color: #e0c6f0; /* Light purple */
+            color: #3d2c5a;
+        }
+        .btn-secondary:hover {
+            background-color: #d0b0e0;
+        }
+        .btn-danger {
+            background-color: #e53e3e; /* Red */
+            color: white;
+        }
+        .btn-danger:hover {
+            background-color: #c53030;
+        }
+        .card {
+            background-color: #f9f5ff; /* Very light purple */
+            border: 1px solid #dcd0ea;
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 16px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+        }
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.6);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            padding: 15px;
+        }
+        .modal-content {
+            background-color: white;
+            padding: 25px;
+            border-radius: 12px;
+            width: 90%;
+            max-width: 600px;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+        .stat-item {
+            background-color: #ede7f3;
+            padding: 8px 12px;
+            border-radius: 8px;
+            font-size: 0.9em;
+        }
+        .quark-tag {
+            background-color: #c4a8e1;
+            color: #3d2c5a;
+            padding: 4px 8px;
+            border-radius: 6px;
+            font-size: 0.8em;
+            margin-right: 4px;
+            margin-bottom: 4px;
+            display: inline-block;
+        }
+        /* Custom scrollbar for modal */
+        .modal-content::-webkit-scrollbar {
+            width: 8px;
+        }
+        .modal-content::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 10px;
+        }
+        .modal-content::-webkit-scrollbar-thumb {
+            background: #8a4cac;
+            border-radius: 10px;
+        }
+        .modal-content::-webkit-scrollbar-thumb:hover {
+            background: #703d8c;
+        }
+        #messageBox {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: #3d2c5a;
+            color: white;
+            padding: 15px 25px;
+            border-radius: 8px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+            z-index: 2000;
+            opacity: 0;
+            transition: opacity 0.5s ease-in-out, bottom 0.5s ease-in-out;
+            text-align: center;
+        }
+        #messageBox.show {
+            opacity: 1;
+            bottom: 40px;
+        }
+    </style>
+</head>
+<body class="text-gray-800">
+    <div id="game-container" class="game-container">
+        <header class="mb-6 text-center">
+            <h1 class="text-4xl font-bold text-purple-700">Queen's Quest: The Buttonhouse Run</h1>
+            <p class="text-purple-500">20 years past her prime, but still in the game!</p>
+        </header>
+
+        <div id="stats-bar" class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+            <div class="stat-item text-center"><strong>Score:</strong> <span id="player-score">0</span></div>
+            <div class="stat-item text-center"><strong>Turns Left:</strong> <span id="turns-left">20</span></div>
+            <div class="stat-item text-center"><strong>Queen's Age:</strong> <span id="queen-age">50</span></div>
+            <div class="stat-item text-center">
+                <button id="store-button" class="btn btn-secondary w-full text-sm py-2">Visit Store</button>
+            </div>
+        </div>
+        
+        <div id="player-services-display" class="mb-6 p-4 bg-purple-50 rounded-lg">
+            <h3 class="font-semibold text-lg text-purple-600 mb-2">Your Services:</h3>
+            <div id="services-list" class="flex flex-wrap gap-2">
+                </div>
+        </div>
+
+        <div id="main-area" class="mb-6">
+            <h2 class="text-2xl font-semibold mb-4 text-purple-700">Eligible Button Pushers:</h2>
+            <div id="button-pushers-container" class="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+                </div>
+        </div>
+        
+        <div id="game-phase-message" class="text-center font-bold text-xl my-4 text-red-500"></div>
+
+        <div id="interaction-modal" class="modal hidden">
+            <div class="modal-content">
+                <h3 id="modal-title" class="text-2xl font-bold mb-4 text-purple-700">Interact With...</h3>
+                <div id="pusher-details" class="mb-4 space-y-2">
+                    </div>
+                <div class="mb-4">
+                    <h4 class="font-semibold text-purple-600">Quarks:</h4>
+                    <div id="pusher-quarks" class="flex flex-wrap gap-1">
+                        </div>
+                </div>
+                <div class="mb-4">
+                    <h4 class="font-semibold text-purple-600">Use Services:</h4>
+                    <div id="services-options" class="space-y-2">
+                        </div>
+                    <p class="text-sm text-gray-600 mt-1">Selected services cost: <span id="selected-services-cost">0</span> points. Penalty to guy's score: <span id="selected-services-penalty">0</span>.</p>
+                </div>
+                <div id="quark-flip-target-div" class="mb-4 hidden">
+                    <h4 class="font-semibold text-purple-600">Target Quark for Flip (requires Mysterious Charm):</h4>
+                    <select id="quark-flip-select" class="w-full p-2 border rounded-md bg-white">
+                        </select>
+                </div>
+                <div class="mb-6">
+                    <h4 class="font-semibold text-purple-600">Choose Your Approach:</h4>
+                    <div class="flex gap-4">
+                        <button id="safe-choice-btn" class="btn btn-secondary flex-1">Safe (-25% Points)</button>
+                        <button id="risk-choice-btn" class="btn btn-danger flex-1">Risk (Potential +50% or -50% Points)</button>
+                    </div>
+                </div>
+                <div class="flex justify-end gap-3">
+                    <button id="engage-btn" class="btn btn-primary">Push Button!</button>
+                    <button id="close-modal-btn" class="btn btn-secondary">Cancel</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="store-modal" class="modal hidden">
+            <div class="modal-content">
+                <h3 class="text-2xl font-bold mb-6 text-purple-700">The Backroom Store</h3>
+                <div id="store-items-container" class="space-y-3 mb-6">
+                    </div>
+                <div class="text-right">
+                    <button id="close-store-btn" class="btn btn-secondary">Close Store</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="report-modal" class="modal hidden">
+            <div class="modal-content">
+                <h3 class="text-2xl font-bold mb-4 text-purple-700">Interaction Report</h3>
+                <div id="report-content" class="space-y-2 text-gray-700">
+                    </div>
+                <div class="text-right mt-6">
+                    <button id="close-report-btn" class="btn btn-primary">Continue</button>
+                </div>
+            </div>
+        </div>
+        
+        <div id="game-over-modal" class="modal hidden">
+            <div class="modal-content text-center">
+                <h3 id="game-over-title" class="text-3xl font-bold mb-4 text-purple-700">Game Over!</h3>
+                <p id="game-over-message" class="text-lg mb-2"></p>
+                <p class="text-2xl mb-6">Final Score: <strong id="final-score" class="text-purple-600">0</strong></p>
+                <button id="restart-game-btn" class="btn btn-primary">Play Again?</button>
+            </div>
+        </div>
+    </div>
+    <div id="messageBox"></div>
+
+    <script>
+        // --- Game Configuration ---
+        const QUEEN_AGE = 50;
+        const INITIAL_TURNS = 15;
+        const BONUS_ROUND_TURNS = 5;
+        const NUM_PUSHERS_DISPLAYED = 3;
+        const STD_CHANCE = 0.3; // 30% chance of STD if risk is chosen
+
+        const LOCATIONS = {
+            yourRoom: { name: "Your Room", points: 5 },
+            hisRoom: { name: "His Room", points: 10 },
+            weightRoom: { name: "Weight Room", points: 15 },
+            seamRoom: { name: "Seam Room", points: 20 }, // Typo from prompt? "Steam" or "Scene"? Using "Seam".
+            coatRoom: { name: "Coat Room", points: 25 },
+            bathroom: { name: "Bathroom", points: 30 },
+            buttonRoom: { name: "Button Room", points: 40 }
+        };
+
+        const FREQUENCIES = {
+            onceAMonth: { name: "Once a Month", points: 50 },
+            twiceAMonth: { name: "Twice a Month", points: 40 },
+            onceAWeek: { name: "Once a Week", points: 30 },
+            resident: { name: "They Get Their Mail Here", points: 20 }
+        };
+
+        const TIREDNESS_LEVELS = {
+            energetic: { name: "Energetic", points: 30 },
+            average: { name: "Average", points: 20 },
+            tired: { name: "Tired", points: 10 }
+        };
+        
+        const QUARK_TYPES = ["up", "down", "top", "bottom", "strange", "charm"];
+
+        const ALL_SERVICES = [
+            { id: "chatUp", name: "Chat Up", cost: 5, penalty: 1, description: "A little light conversation." },
+            { id: "buyDrink", name: "Buy a Drink", cost: 10, penalty: 2, description: "Loosen things up." },
+            { id: "complimentOutfit", name: "Compliment Outfit", cost: 15, penalty: 3, description: "Everyone likes praise." },
+            { id: "mysteriousCharm", name: "Mysterious Charm", cost: 30, penalty: 5, description: "Unlocks special persuasions. Enables Quark Flip attempt." }
+        ];
+
+        // --- Game State ---
+        let player = {
+            score: 0,
+            services: {}, // e.g., { chatUp: 2, buyDrink: 1 }
+            turnsLeft: INITIAL_TURNS,
+            inBonusRound: false
+        };
+
+        let currentPushers = [];
+        let selectedPusher = null;
+        let usedServicesForCurrentInteraction = []; // [{id, name, cost, penalty}, ...]
+        
+        // --- DOM Elements ---
+        const playerScoreEl = document.getElementById('player-score');
+        const turnsLeftEl = document.getElementById('turns-left');
+        const queenAgeEl = document.getElementById('queen-age');
+        const servicesListEl = document.getElementById('services-list');
+        const pushersContainerEl = document.getElementById('button-pushers-container');
+        const interactionModalEl = document.getElementById('interaction-modal');
+        const storeModalEl = document.getElementById('store-modal');
+        const reportModalEl = document.getElementById('report-modal');
+        const gameOverModalEl = document.getElementById('game-over-modal');
+        const storeButton = document.getElementById('store-button');
+        const messageBoxEl = document.getElementById('messageBox');
+        const gamePhaseMessageEl = document.getElementById('game-phase-message');
+
+        // --- Utility Functions ---
+        function getRandomInt(min, max) {
+            return Math.floor(Math.random() * (max - min + 1)) + min;
+        }
+
+        function getRandomElement(arr) {
+            return arr[Math.floor(Math.random() * arr.length)];
+        }
+        
+        function showMessage(text, duration = 3000) {
+            messageBoxEl.textContent = text;
+            messageBoxEl.classList.add('show');
+            setTimeout(() => {
+                messageBoxEl.classList.remove('show');
+            }, duration);
+        }
+
+        // --- Game Logic ---
+        function initGame() {
+            player.score = 0;
+            player.turnsLeft = INITIAL_TURNS;
+            player.inBonusRound = false;
+            gamePhaseMessageEl.textContent = "";
+            player.services = { chatUp: 3, buyDrink: 2, complimentOutfit: 1 }; 
+            
+            currentPushers = [];
+            for (let i = 0; i < NUM_PUSHERS_DISPLAYED; i++) {
+                currentPushers.push(generateButtonPusher());
+            }
+            updateUI();
+            closeAllModals();
+        }
+
+        function generateButtonPusher() {
+            const age = getRandomInt(20, 65);
+            const frequencyKey = getRandomElement(Object.keys(FREQUENCIES));
+            const tirednessKey = getRandomElement(Object.keys(TIREDNESS_LEVELS));
+            const locationKey = getRandomElement(Object.keys(LOCATIONS));
+            const lightsOn = Math.random() < 0.5; // 50% chance lights are on
+            
+            let quarks = {};
+            QUARK_TYPES.forEach(q => {
+                if (Math.random() < 0.4) { // 40% chance to have each quark
+                    quarks[q] = true;
+                }
+            });
+            if (Object.keys(quarks).length === 0) { // Ensure at least one quark
+                quarks[getRandomElement(QUARK_TYPES)] = true;
+            }
+
+            // Special "Group" type
+            let name = `Guy (Age ${age})`;
+            let isGroup = false;
+            if (Math.random() < 0.1) { // 10% chance of being a group
+                name = `An Enthusiastic Group (Avg. Age ${age})`;
+                isGroup = true;
+            }
+            
+            return {
+                id: Date.now() + Math.random(),
+                name: name,
+                age: age,
+                frequency: FREQUENCIES[frequencyKey],
+                tiredness: TIREDNESS_LEVELS[tirednessKey],
+                location: LOCATIONS[locationKey],
+                lightsOn: lightsOn,
+                quarks: quarks,
+                hasSTD: Math.random() < STD_CHANCE,
+                isGroup: isGroup
+            };
+        }
+
+        function calculateBasePoints(pusher) {
+            let basePoints = 0;
+            basePoints += pusher.frequency.points;
+            basePoints += Math.abs(QUEEN_AGE - pusher.age);
+            basePoints += pusher.tiredness.points;
+            basePoints += pusher.location.points;
+            if (pusher.lightsOn) basePoints += 10;
+            if (pusher.isGroup) basePoints = Math.round(basePoints * 1.5); // Group bonus
+            return basePoints;
+        }
+
+        function updateUI() {
+            playerScoreEl.textContent = player.score;
+            turnsLeftEl.textContent = player.turnsLeft;
+            queenAgeEl.textContent = QUEEN_AGE;
+
+            // Update player services display
+            servicesListEl.innerHTML = '';
+            let hasServices = false;
+            for (const serviceId in player.services) {
+                if (player.services[serviceId] > 0) {
+                    hasServices = true;
+                    const service = ALL_SERVICES.find(s => s.id === serviceId);
+                    const serviceDiv = document.createElement('div');
+                    serviceDiv.className = 'bg-purple-200 text-purple-700 px-3 py-1 rounded-full text-sm';
+                    serviceDiv.textContent = `${service.name} (x${player.services[serviceId]})`;
+                    servicesListEl.appendChild(serviceDiv);
+                }
+            }
+            if (!hasServices) {
+                 servicesListEl.innerHTML = '<p class="text-sm text-gray-500">No services available. Visit the store!</p>';
+            }
+
+
+            // Update button pushers display
+            pushersContainerEl.innerHTML = '';
+            currentPushers.forEach((pusher, index) => {
+                const card = document.createElement('div');
+                card.className = 'card cursor-pointer hover:shadow-lg transition-shadow';
+                card.innerHTML = `
+                    <h3 class="text-xl font-semibold text-purple-600 mb-2">${pusher.name}</h3>
+                    <p class="text-sm">Age: ${pusher.age}</p>
+                    <p class="text-sm">Frequents: ${pusher.frequency.name}</p>
+                    <p class="text-sm">Energy: ${pusher.tiredness.name}</p>
+                    <p class="text-sm">Location: ${pusher.location.name}</p>
+                    <p class="text-sm">Lights: ${pusher.lightsOn ? 'On' : 'Off'}</p>
+                    ${pusher.isGroup ? '<p class="text-sm font-bold text-red-500">This is a group!</p>' : ''}
+                    <div class="mt-3">
+                        <span class="font-semibold text-xs text-purple-500">Quarks:</span>
+                        ${Object.keys(pusher.quarks).length > 0 ? Object.keys(pusher.quarks).map(q => `<span class="quark-tag">${q}</span>`).join('') : '<span class="text-xs text-gray-500"> None apparent</span>'}
+                    </div>
+                `;
+                card.onclick = () => startInteraction(pusher, index);
+                pushersContainerEl.appendChild(card);
+            });
+        }
+
+        function startInteraction(pusher, index) {
+            selectedPusher = { ...pusher, originalIndex: index };
+            usedServicesForCurrentInteraction = [];
+            
+            document.getElementById('modal-title').textContent = `Interact with ${pusher.name}`;
+            const detailsEl = document.getElementById('pusher-details');
+            detailsEl.innerHTML = `
+                <p><strong>Age:</strong> ${pusher.age}</p>
+                <p><strong>Frequents:</strong> ${pusher.frequency.name}</p>
+                <p><strong>Energy Level:</strong> ${pusher.tiredness.name}</p>
+                <p><strong>Location:</strong> ${pusher.location.name}</p>
+                <p><strong>Lights:</strong> ${pusher.lightsOn ? 'On' : 'Off'}</p>
+                <p><strong>Base Point Potential:</strong> ${calculateBasePoints(pusher)}</p>
+            `;
+
+            const quarksEl = document.getElementById('pusher-quarks');
+            quarksEl.innerHTML = Object.keys(pusher.quarks).length > 0 ? 
+                Object.keys(pusher.quarks).map(q => `<span class="quark-tag">${q}</span>`).join('') : 
+                '<span class="text-sm text-gray-500">No specific quirks noted.</span>';
+
+            renderServiceOptions();
+            updateSelectedServicesCostPenalty();
+            
+            interactionModalEl.classList.remove('hidden');
+        }
+        
+        function renderServiceOptions() {
+            const servicesOptionsEl = document.getElementById('services-options');
+            servicesOptionsEl.innerHTML = '';
+            ALL_SERVICES.forEach(service => {
+                if (player.services[service.id] && player.services[service.id] > 0) {
+                    const div = document.createElement('div');
+                    div.className = 'flex justify-between items-center';
+                    div.innerHTML = `
+                        <label for="service-${service.id}" class="text-sm">
+                            ${service.name} (Avail: ${player.services[service.id]}) - Cost: ${service.cost}, Penalty: ${service.penalty}
+                            <p class="text-xs text-gray-500">${service.description}</p>
+                        </label>
+                        <input type="checkbox" id="service-${service.id}" data-service-id="${service.id}" class="form-checkbox h-5 w-5 text-purple-600 rounded">
+                    `;
+                    servicesOptionsEl.appendChild(div);
+                    div.querySelector('input').addEventListener('change', (event) => handleServiceSelection(event, service));
+                }
+            });
+            if (servicesOptionsEl.innerHTML === '') {
+                servicesOptionsEl.innerHTML = '<p class="text-sm text-gray-500">You have no services to use. Visit the store!</p>';
+            }
+        }
+
+        function handleServiceSelection(event, service) {
+            if (event.target.checked) {
+                if (player.services[service.id] > 0) {
+                    // Check if we are trying to add a service that's already been added to this interaction
+                    // For simplicity, allow multiple uses of same service if player has enough
+                    // This logic needs refinement if only one instance of each service type per interaction is allowed.
+                    // For now, we assume player can choose to use a service multiple times if they have it.
+                    // The current UI with checkboxes is more for "use this type of service once".
+                    // Let's adjust: one checkbox means use one instance of this service.
+                    
+                    // Simpler: add to list, decrement from temp available for this interaction
+                    // This part is tricky with just checkboxes. For now, one check = one use.
+                    // A better UI would be +/- buttons for each service.
+                    // Sticking to current: if checked, add to list. If unchecked, remove.
+                    usedServicesForCurrentInteraction.push(service);
+                } else {
+                    event.target.checked = false; // Should not happen if UI is correct
+                    showMessage("You don't have that service!");
+                }
+            } else {
+                const indexToRemove = usedServicesForCurrentInteraction.findIndex(s => s.id === service.id);
+                if (indexToRemove > -1) {
+                    usedServicesForCurrentInteraction.splice(indexToRemove, 1);
+                }
+            }
+            updateSelectedServicesCostPenalty();
+            checkMysteriousCharm();
+        }
+        
+        function updateSelectedServicesCostPenalty() {
+            let totalCost = 0;
+            let totalPenalty = 0;
+            usedServicesForCurrentInteraction.forEach(s => {
+                totalCost += s.cost;
+                totalPenalty += s.penalty;
+            });
+            document.getElementById('selected-services-cost').textContent = totalCost;
+            document.getElementById('selected-services-penalty').textContent = totalPenalty;
+        }
+
+        function checkMysteriousCharm() {
+            const charmUsed = usedServicesForCurrentInteraction.some(s => s.id === 'mysteriousCharm');
+            const quarkFlipDiv = document.getElementById('quark-flip-target-div');
+            const quarkFlipSelect = document.getElementById('quark-flip-select');
+            
+            if (charmUsed && selectedPusher && Object.keys(selectedPusher.quarks).length > 0) {
+                quarkFlipDiv.classList.remove('hidden');
+                quarkFlipSelect.innerHTML = '<option value="">-- Select Quark to Flip --</option>';
+                Object.keys(selectedPusher.quarks).forEach(q => {
+                    if(selectedPusher.quarks[q]) { // Only show quarks the pusher actually has
+                         const option = document.createElement('option');
+                         option.value = q;
+                         option.textContent = q.charAt(0).toUpperCase() + q.slice(1);
+                         quarkFlipSelect.appendChild(option);
+                    }
+                });
+                if (quarkFlipSelect.options.length <=1) { // No flippable quarks
+                    quarkFlipDiv.classList.add('hidden');
+                }
+            } else {
+                quarkFlipDiv.classList.add('hidden');
+                quarkFlipSelect.value = "";
+            }
+        }
+
+        function processInteraction(choice) { // choice is 'safe' or 'risk'
+            if (!selectedPusher) return;
+
+            let serviceCost = 0;
+            let servicePenalty = 0;
+            let quarkFlipBonus = 0;
+
+            // Deduct service costs and apply inventory changes
+            // Check if player can afford services first
+            let totalServiceCostForPlayer = 0;
+            usedServicesForCurrentInteraction.forEach(s => totalServiceCostForPlayer += s.cost);
+
+            if (player.score < totalServiceCostForPlayer) {
+                showMessage("Not enough points to use selected services!", 3000);
+                return; // Stop interaction if cannot afford
+            }
+            
+            usedServicesForCurrentInteraction.forEach(service => {
+                if (player.services[service.id] > 0) {
+                    player.services[service.id]--;
+                    serviceCost += service.cost; // This is cost to player
+                    servicePenalty += service.penalty; // This is penalty to guy's score contribution
+                }
+            });
+            player.score -= serviceCost;
+
+
+            // Quark Flip Logic
+            const charmUsed = usedServicesForCurrentInteraction.some(s => s.id === 'mysteriousCharm');
+            const targetedQuark = document.getElementById('quark-flip-select').value;
+            if (charmUsed && targetedQuark && selectedPusher.quarks[targetedQuark]) {
+                quarkFlipBonus = 50; // Automatic 50 points for successful flip
+                showMessage(`Successfully influenced the '${targetedQuark}' quark! +50 points!`, 2500);
+            }
+
+            let basePusherPoints = calculateBasePoints(selectedPusher);
+            let pointsFromPusher = basePusherPoints - servicePenalty; // Penalty applied to what player gets
+            if (pointsFromPusher < 0) pointsFromPusher = 0;
+
+            let finalPoints = pointsFromPusher + quarkFlipBonus;
+            let reportMessage = `Engaging with ${selectedPusher.name}.<br>`;
+            reportMessage += `Base value: ${basePusherPoints} pts.<br>`;
+            if (usedServicesForCurrentInteraction.length > 0) {
+                reportMessage += `Services used cost you ${serviceCost} pts. They reduced the guy's contribution by ${servicePenalty} pts.<br>`;
+            }
+            if (quarkFlipBonus > 0) {
+                reportMessage += `Quark flip bonus: +${quarkFlipBonus} pts.<br>`;
+            }
+            reportMessage += `Subtotal from guy: ${pointsFromPusher} pts.<br>`;
+
+
+            if (choice === 'safe') {
+                finalPoints *= 0.75;
+                reportMessage += `Chose SAFE. Points multiplied by 0.75.<br>`;
+            } else if (choice === 'risk') {
+                if (selectedPusher.hasSTD) {
+                    finalPoints *= 0.5;
+                    reportMessage += `Chose RISK. Oh no, STD detected! Points multiplied by 0.5.<br>`;
+                    showMessage("Risky move... and it came with a Standard Task Detractor!", 3000);
+                } else {
+                    finalPoints *= 1.5;
+                    reportMessage += `Chose RISK. Lucky you, all clear! Points multiplied by 1.5.<br>`;
+                    showMessage("Risky move paid off! No STD detected.", 2500);
+                }
+            }
+            finalPoints = Math.round(finalPoints);
+            if (player.inBonusRound) {
+                finalPoints *= 2;
+                reportMessage += `BONUS ROUND! Points doubled!<br>`;
+            }
+            
+            player.score += finalPoints;
+            reportMessage += `Final points from this interaction: ${finalPoints} pts.<br>`;
+            reportMessage += `Your new total score: ${player.score} pts.`;
+
+            showReport(reportMessage);
+            
+            // Replace the interacted pusher
+            currentPushers.splice(selectedPusher.originalIndex, 1, generateButtonPusher());
+            
+            player.turnsLeft--;
+            checkGamePhase();
+            
+            closeInteractionModal();
+            updateUI(); // Update after everything
+        }
+        
+        function showReport(content) {
+            document.getElementById('report-content').innerHTML = content;
+            reportModalEl.classList.remove('hidden');
+        }
+
+        function checkGamePhase() {
+            if (player.turnsLeft === BONUS_ROUND_TURNS && !player.inBonusRound) {
+                player.inBonusRound = true;
+                gamePhaseMessageEl.textContent = "CHECKOUT TIME APPROACHING! BONUS ROUND ACTIVE! All points doubled!";
+                showMessage("It's nearly checkout time! BONUS ROUND: All points are doubled!", 5000);
+            }
+            if (player.turnsLeft <= 0) {
+                gameOver();
+            }
+        }
+
+        function gameOver() {
+            gamePhaseMessageEl.textContent = "FINAL CALL FOR CHECKOUT! Game Over.";
+            document.getElementById('game-over-title').textContent = player.inBonusRound ? "Checkout Complete!" : "Time's Up!";
+            document.getElementById('game-over-message').textContent = "The Buttonhouse adventure ends...";
+            document.getElementById('final-score').textContent = player.score;
+            gameOverModalEl.classList.remove('hidden');
+        }
+
+        function openStore() {
+            const storeItemsEl = document.getElementById('store-items-container');
+            storeItemsEl.innerHTML = '';
+            ALL_SERVICES.forEach(service => {
+                const itemDiv = document.createElement('div');
+                itemDiv.className = 'flex justify-between items-center p-3 bg-purple-50 rounded-lg';
+                itemDiv.innerHTML = `
+                    <div>
+                        <h4 class="font-semibold text-purple-700">${service.name}</h4>
+                        <p class="text-sm text-gray-600">${service.description}</p>
+                        <p class="text-sm font-medium text-purple-500">Cost: ${service.cost} points</p>
+                    </div>
+                    <button data-service-id="${service.id}" class="btn btn-primary buy-service-btn text-sm py-2 px-3">Buy</button>
+                `;
+                storeItemsEl.appendChild(itemDiv);
+            });
+            
+            document.querySelectorAll('.buy-service-btn').forEach(button => {
+                button.addEventListener('click', (e) => {
+                    const serviceIdToBuy = e.target.dataset.serviceId;
+                    const serviceToBuy = ALL_SERVICES.find(s => s.id === serviceIdToBuy);
+                    if (player.score >= serviceToBuy.cost) {
+                        player.score -= serviceToBuy.cost;
+                        player.services[serviceIdToBuy] = (player.services[serviceIdToBuy] || 0) + 1;
+                        showMessage(`Purchased ${serviceToBuy.name}!`, 2000);
+                        updateUI(); // Update score and services display
+                    } else {
+                        showMessage("Not enough points to buy this service.", 2000);
+                    }
+                });
+            });
+            storeModalEl.classList.remove('hidden');
+        }
+        
+        function closeInteractionModal() {
+            interactionModalEl.classList.add('hidden');
+            selectedPusher = null;
+            usedServicesForCurrentInteraction = [];
+            // Clear checkboxes
+            document.querySelectorAll('#services-options input[type="checkbox"]').forEach(cb => cb.checked = false);
+            document.getElementById('quark-flip-target-div').classList.add('hidden');
+            document.getElementById('quark-flip-select').value = "";
+        }
+        
+        function closeAllModals() {
+            interactionModalEl.classList.add('hidden');
+            storeModalEl.classList.add('hidden');
+            reportModalEl.classList.add('hidden');
+            gameOverModalEl.classList.add('hidden');
+        }
+
+        // --- Event Listeners ---
+        document.getElementById('close-modal-btn').addEventListener('click', closeInteractionModal);
+        document.getElementById('safe-choice-btn').addEventListener('click', () => processInteraction('safe'));
+        document.getElementById('risk-choice-btn').addEventListener('click', () => processInteraction('risk'));
+        
+        storeButton.addEventListener('click', openStore);
+        document.getElementById('close-store-btn').addEventListener('click', () => storeModalEl.classList.add('hidden'));
+        document.getElementById('close-report-btn').addEventListener('click', () => reportModalEl.classList.add('hidden'));
+        document.getElementById('restart-game-btn').addEventListener('click', () => {
+            gameOverModalEl.classList.add('hidden');
+            initGame();
+        });
+        
+        // Prevent checkbox from staying focused after click, which can cause spacebar to re-trigger
+        document.querySelectorAll('input[type="checkbox"], button').forEach(el => {
+            el.addEventListener('mouseup', (e) => e.target.blur());
+        });
+
+
+        // --- Initialise Game ---
+        initGame();
+    </script>
+</body>
+</html>

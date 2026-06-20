@@ -1,0 +1,1659 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Queen's Quest: The Bathhouse Run</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #1a1a2e;
+            color: #e0e0e0;
+            overscroll-behavior: none;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            padding: 10px;
+        }
+        .game-container {
+            max-width: 840px;
+            width: 100%;
+            margin: 10px auto;
+        }
+        .stats-bar {
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            background-color: rgba(40, 40, 60, 0.9);
+            padding: 10px 16px;
+            border-radius: 12px 12px 0 0;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+            flex-wrap: wrap;
+            gap: 6px;
+            border-bottom: 2px solid #3d2c5a;
+        }
+        .stat-item {
+            color: #e0c6f0;
+            font-size: 0.85em;
+            text-align: center;
+            padding: 4px 10px;
+            background: rgba(100, 60, 140, 0.2);
+            border-radius: 8px;
+        }
+        .stat-item strong { color: #c9a0f0; }
+        .services-bar {
+            background-color: rgba(40, 40, 60, 0.85);
+            padding: 8px 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+            border-bottom: 2px solid #3d2c5a;
+        }
+        .services-bar h3 { font-size: 0.85em; color: #c4a8e1; margin: 0; white-space: nowrap; }
+        .services-bar span {
+            background-color: #8a4cac;
+            color: white;
+            padding: 3px 8px;
+            border-radius: 6px;
+            font-size: 0.75em;
+        }
+        .room-indicator {
+            background-color: rgba(40, 40, 60, 0.85);
+            padding: 6px 16px;
+            text-align: center;
+            font-size: 0.8em;
+            color: #b0aac0;
+            border-bottom: 2px solid #3d2c5a;
+        }
+        #game-phase-message {
+            text-align: center;
+            font-weight: bold;
+            font-size: 1em;
+            padding: 6px;
+            color: #ff6b6b;
+            min-height: 1.4em;
+            background-color: rgba(40, 40, 60, 0.85);
+            border-bottom: 2px solid #3d2c5a;
+        }
+        .canvas-wrapper {
+            position: relative;
+            width: 800px;
+            max-width: 100%;
+            border-radius: 0 0 12px 12px;
+            overflow: hidden;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.4);
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            background-color: #2a2a3e;
+            image-rendering: pixelated;
+            image-rendering: -moz-crisp-edges;
+            image-rendering: crisp-edges;
+        }
+        .controls-hint {
+            text-align: center;
+            font-size: 0.75em;
+            color: #706090;
+            margin-top: 8px;
+        }
+        /* Music toggle button */
+        #music-toggle {
+            position: fixed;
+            bottom: 16px;
+            right: 16px;
+            background: rgba(60,40,90,0.85);
+            border: 1px solid #8a4cac;
+            color: #e0c6f0;
+            padding: 8px 14px;
+            border-radius: 20px;
+            font-size: 0.78em;
+            cursor: pointer;
+            z-index: 500;
+            transition: background 0.2s;
+        }
+        #music-toggle:hover { background: rgba(100,60,140,0.95); }
+
+        /* Modals */
+        .modal {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background-color: rgba(0,0,0,0.75);
+            display: flex; align-items: center; justify-content: center;
+            z-index: 1000; padding: 15px;
+        }
+        .modal-content {
+            background-color: #f0e2f7; color: #3d2c5a;
+            padding: 25px; border-radius: 12px;
+            width: 90%; max-width: 600px; max-height: 90vh; overflow-y: auto;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+        }
+        .btn {
+            padding: 10px 18px; border-radius: 8px;
+            font-weight: 600; cursor: pointer;
+            transition: all 0.2s ease-in-out; border: none;
+        }
+        .btn-primary { background-color: #8a4cac; color: white; }
+        .btn-primary:hover { background-color: #703d8c; }
+        .btn-secondary { background-color: #e0c6f0; color: #3d2c5a; }
+        .btn-secondary:hover { background-color: #d0b0e0; }
+        .btn-danger { background-color: #e53e3e; color: white; }
+        .btn-danger:hover { background-color: #c53030; }
+        .quark-tag {
+            background-color: #c4a8e1; color: #3d2c5a;
+            padding: 4px 8px; border-radius: 6px; font-size: 0.8em;
+            margin-right: 4px; margin-bottom: 4px; display: inline-block;
+        }
+        .modal-content::-webkit-scrollbar { width: 8px; }
+        .modal-content::-webkit-scrollbar-track { background: #dcd0ea; border-radius: 10px; }
+        .modal-content::-webkit-scrollbar-thumb { background: #8a4cac; border-radius: 10px; }
+
+        #messageBox {
+            position: fixed; bottom: 20px; left: 50%;
+            transform: translateX(-50%);
+            background-color: #8a4cac; color: white;
+            padding: 15px 25px; border-radius: 8px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+            z-index: 2000; opacity: 0;
+            transition: opacity 0.5s ease-in-out, bottom 0.5s ease-in-out;
+            text-align: center; max-width: 90%;
+        }
+        #messageBox.show { opacity: 1; bottom: 40px; }
+    </style>
+</head>
+<body>
+    <!-- Background Music -->
+    <audio id="bg-music" src="Tony's Bitch Track.mp3" loop preload="auto"></audio>
+
+    <!-- Music Toggle Button -->
+    <button id="music-toggle">🎵 Music: OFF</button>
+
+    <div class="game-container">
+        <!-- Stats Bar -->
+        <div class="stats-bar">
+            <div class="stat-item"><strong>Score:</strong> <span id="player-score">0</span></div>
+            <div class="stat-item"><strong>Turns Left:</strong> <span id="turns-left">15</span></div>
+            <div class="stat-item"><strong>Queen's Age:</strong> <span id="queen-age">50</span></div>
+        </div>
+        <!-- Services Display -->
+        <div class="services-bar">
+            <h3>Services:</h3>
+            <div id="services-list" class="flex flex-wrap gap-1"></div>
+        </div>
+        <!-- Room Indicator -->
+        <div class="room-indicator">
+            📍 <span id="current-room-name">Locker Room</span> — <span id="current-room-hint"></span>
+        </div>
+        <!-- Game Phase Message -->
+        <div id="game-phase-message"></div>
+        <!-- Canvas -->
+        <div class="canvas-wrapper">
+            <canvas id="gameCanvas" width="800" height="500"></canvas>
+        </div>
+        <div class="controls-hint">
+            WASD / Arrow Keys to move &nbsp;•&nbsp; E / Space to interact &nbsp;•&nbsp; Walk into doors to change rooms
+        </div>
+    </div>
+
+    <!-- Interaction Modal -->
+    <div id="interaction-modal" class="modal hidden">
+        <div class="modal-content">
+            <h3 id="modal-title" class="text-2xl font-bold mb-4 text-purple-700">Interact With...</h3>
+            <div id="pusher-details" class="mb-4 space-y-2"></div>
+            <div class="mb-4">
+                <h4 class="font-semibold text-purple-600">Quarks:</h4>
+                <div id="pusher-quarks" class="flex flex-wrap gap-1"></div>
+            </div>
+            <div class="mb-4">
+                <h4 class="font-semibold text-purple-600">Use Services:</h4>
+                <div id="services-options" class="space-y-2"></div>
+                <p class="text-sm text-gray-600 mt-1">Selected services cost: <span id="selected-services-cost">0</span> points. Penalty to guy's score: <span id="selected-services-penalty">0</span>.</p>
+            </div>
+            <div id="quark-flip-target-div" class="mb-4 hidden">
+                <h4 class="font-semibold text-purple-600">Target Quark for Flip (requires Mysterious Charm):</h4>
+                <select id="quark-flip-select" class="w-full p-2 border rounded-md bg-white"></select>
+            </div>
+
+            <!-- SWITCH IT UP section (shown when player has T, G, or K) -->
+            <div id="switch-it-up-section" class="mb-4 hidden" style="border:1px solid #c4a8e1;border-radius:8px;padding:12px;background:rgba(196,168,225,0.08);">
+                <h4 class="font-semibold text-purple-600 mb-2">🔀 SWITCH IT UP</h4>
+                <p class="text-xs text-gray-500 mb-2">Use one or more position items to attempt a position shift. Success multiplies your score if the encounter also succeeds.</p>
+                <div id="position-item-checkboxes" class="flex gap-4 mb-3"></div>
+                <div id="target-position-div" class="hidden">
+                    <label class="text-sm font-medium text-purple-700" for="target-position-select">Target Position:</label>
+                    <select id="target-position-select" class="w-full p-2 border rounded-md bg-white mt-1">
+                        <option value="">-- Choose a position --</option>
+                        <option value="Top">Top</option>
+                        <option value="Bottom">Bottom</option>
+                        <option value="Side">Side</option>
+                        <option value="Versatile">Versatile</option>
+                    </select>
+                    <p id="switch-probability-display" class="text-sm mt-2 font-semibold text-purple-700"></p>
+                </div>
+            </div>
+
+            <div class="mb-6">
+                <h4 class="font-semibold text-purple-600">Choose Your Approach:</h4>
+                <div class="flex gap-4">
+                    <button id="safe-choice-btn" class="btn btn-secondary flex-1">Safe (-25% Points)</button>
+                    <button id="risk-choice-btn" class="btn btn-danger flex-1">Risk (Potential +50% or -50% Points)</button>
+                </div>
+            </div>
+            <div class="flex justify-end gap-3">
+                <button id="engage-btn" class="btn btn-primary">Push Button!</button>
+                <button id="close-modal-btn" class="btn btn-secondary">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Store Modal -->
+    <div id="store-modal" class="modal hidden">
+        <div class="modal-content">
+            <h3 class="text-2xl font-bold mb-6 text-purple-700">The Backroom Store</h3>
+            <div id="store-items-container" class="space-y-3 mb-6"></div>
+            <div class="text-right">
+                <button id="close-store-btn" class="btn btn-secondary">Close Store</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Report Modal -->
+    <div id="report-modal" class="modal hidden">
+        <div class="modal-content">
+            <h3 class="text-2xl font-bold mb-4 text-purple-700">Interaction Report</h3>
+            <div id="report-content" class="space-y-2 text-gray-700"></div>
+            <div class="text-right mt-6">
+                <button id="close-report-btn" class="btn btn-primary">Continue</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Game Over Modal -->
+    <div id="game-over-modal" class="modal hidden">
+        <div class="modal-content text-center">
+            <h3 id="game-over-title" class="text-3xl font-bold mb-4 text-purple-700">Game Over!</h3>
+            <p id="game-over-message" class="text-lg mb-2"></p>
+            <p class="text-2xl mb-6">Final Score: <strong id="final-score" class="text-purple-600">0</strong></p>
+            <button id="restart-game-btn" class="btn btn-primary">Play Again?</button>
+        </div>
+    </div>
+
+    <div id="messageBox"></div>
+
+    <script>
+    // ============================================================
+    //  BACKGROUND MUSIC
+    // ============================================================
+    const bgMusicEl = document.getElementById('bg-music');
+    const musicToggleBtn = document.getElementById('music-toggle');
+    let musicStarted = false;
+    let musicOn = false;
+
+    function startMusicIfNeeded() {
+        if (!musicStarted) {
+            bgMusicEl.play().then(() => {
+                musicStarted = true;
+                musicOn = true;
+                musicToggleBtn.textContent = '🎵 Music: ON';
+            }).catch(() => {});
+        }
+    }
+
+    musicToggleBtn.addEventListener('click', () => {
+        if (!musicStarted) {
+            bgMusicEl.play().then(() => {
+                musicStarted = true;
+                musicOn = true;
+                musicToggleBtn.textContent = '🎵 Music: ON';
+            }).catch(() => {});
+        } else if (musicOn) {
+            bgMusicEl.pause();
+            musicOn = false;
+            musicToggleBtn.textContent = '🎵 Music: OFF';
+        } else {
+            bgMusicEl.play().catch(() => {});
+            musicOn = true;
+            musicToggleBtn.textContent = '🎵 Music: ON';
+        }
+    });
+
+    // Start on first key or click anywhere in the game
+    window.addEventListener('keydown', () => startMusicIfNeeded(), { once: true });
+
+    // ============================================================
+    //  GAME CONFIGURATION
+    // ============================================================
+    const QUEEN_AGE = 50;
+    const INITIAL_TURNS = 15;
+    const BONUS_ROUND_TURNS = 5;
+    const STD_CHANCE = 0.3;
+
+    const LOCATIONS = {
+        yourRoom:   { name: "Your Room",    points: 5 },
+        hisRoom:    { name: "His Room",     points: 10 },
+        weightRoom: { name: "Weight Room",  points: 15 },
+        seamRoom:   { name: "Seam Room",    points: 20 },
+        coatRoom:   { name: "Coat Room",    points: 25 },
+        bathroom:   { name: "Bathroom",     points: 30 },
+        buttonRoom: { name: "Button Room",  points: 40 }
+    };
+
+    const FREQUENCIES = {
+        onceAMonth:  { name: "Once a Month",            points: 50 },
+        twiceAMonth: { name: "Twice a Month",           points: 40 },
+        onceAWeek:   { name: "Once a Week",             points: 30 },
+        resident:    { name: "They Get Their Mail Here", points: 20 }
+    };
+
+    const TIREDNESS_LEVELS = {
+        energetic: { name: "Energetic", points: 30 },
+        average:   { name: "Average",   points: 20 },
+        tired:     { name: "Tired",     points: 10 }
+    };
+
+    const QUARK_TYPES = ["up", "top"];
+
+    // Position types for NPC assignment
+    const POSITION_TYPES = ["Top", "Bottom", "Side", "Versatile"];
+
+    const ALL_SERVICES = [
+        { id: "chatUp",           name: "Gun Oil",          cost: 5,  penalty: 1, description: "Slick things up a little.",              isPositionItem: false },
+        { id: "buyDrink",         name: "Buy a Drink",      cost: 10, penalty: 2, description: "Loosen things up.",                        isPositionItem: false },
+        { id: "complimentOutfit", name: "Bottle of Rush",   cost: 15, penalty: 3, description: "A little chemical encouragement.",         isPositionItem: false },
+        { id: "itemT",            name: "T",                cost: 20, penalty: 0, description: "Opens position switching during encounters.", isPositionItem: true  },
+        { id: "itemG",            name: "G",                cost: 25, penalty: 0, description: "Opens position switching during encounters.", isPositionItem: true  },
+        { id: "itemK",            name: "K",                cost: 30, penalty: 0, description: "Opens position switching during encounters.", isPositionItem: true  },
+        { id: "mysteriousCharm",  name: "Mysterious Charm", cost: 30, penalty: 5, description: "Unlocks special persuasions. Enables Quark Flip attempt.", isPositionItem: false, hideFromStore: true }
+    ];
+
+    // ============================================================
+    //  CANVAS & ROOM CONSTANTS
+    // ============================================================
+    const CANVAS_W = 800;
+    const CANVAS_H = 500;
+    const WALL_THICKNESS = 16;
+    const DOOR_WIDTH = 60;
+    const DOOR_DEPTH = 16;
+
+    // ============================================================
+    //  ROOM DEFINITIONS
+    // ============================================================
+    const ROOMS = {
+        // ── Starting room ──────────────────────────────────────
+        lockerRoom: {
+            id: 'lockerRoom', name: "Locker Room", color: '#3a4050', floorColor: '#2e3240',
+            hint: "Where it all begins. Head right to enter the Baths.",
+            locationKey: null,
+            doors: [
+                { side: 'right', offset: 220, toRoom: 'baths', exitSide: 'left', exitOffset: 220, locked: false }
+            ],
+            npcSlots: []
+        },
+
+        // ── Central hub (formerly "hallway", now "Baths") ──────
+        baths: {
+            id: 'baths', name: "The Baths", color: '#2c4060', floorColor: '#1e3050',
+            hint: "The communal baths — hub of the bathhouse.",
+            locationKey: null,
+            doors: [
+                { side: 'left',   offset: 220, toRoom: 'lockerRoom',     exitSide: 'right',  exitOffset: 220, locked: false },
+                { side: 'top',    offset: 150, toRoom: 'privateAnteroom', exitSide: 'bottom', exitOffset: 370, locked: false },
+                { side: 'right',  offset: 120, toRoom: 'weightRoom',     exitSide: 'left',   exitOffset: 220, locked: false },
+                { side: 'bottom', offset: 370, toRoom: 'storeRoom',      exitSide: 'top',    exitOffset: 370, locked: false }
+            ],
+            npcSlots: []
+        },
+
+        // ── Private Rooms anteroom ─────────────────────────────
+        privateAnteroom: {
+            id: 'privateAnteroom', name: "Private Rooms", color: '#4a3a5e', floorColor: '#3a2e4e',
+            hint: "An anteroom leading to six private rooms.",
+            locationKey: null,
+            doors: [
+                { side: 'bottom', offset: 370,  toRoom: 'baths',        exitSide: 'top',   exitOffset: 150, locked: false },
+                { side: 'left',   offset: 80,   toRoom: 'privateRoom1', exitSide: 'right', exitOffset: 80,  locked: false },
+                { side: 'left',   offset: 200,  toRoom: 'privateRoom2', exitSide: 'right', exitOffset: 200, locked: false },
+                { side: 'right',  offset: 80,   toRoom: 'privateRoom3', exitSide: 'left',  exitOffset: 80,  locked: true, lockType: 'score', lockThreshold: 30,  lockLabel: '🔒 30 pts' },
+                { side: 'right',  offset: 200,  toRoom: 'privateRoom4', exitSide: 'left',  exitOffset: 200, locked: true, lockType: 'score', lockThreshold: 60,  lockLabel: '🔒 60 pts' },
+                { side: 'top',    offset: 100,  toRoom: 'privateRoom5', exitSide: 'bottom',exitOffset: 100, locked: true, lockType: 'score', lockThreshold: 100, lockLabel: '🔒 100 pts' },
+                { side: 'top',    offset: 280,  toRoom: 'privateRoom6', exitSide: 'bottom',exitOffset: 280, locked: true, lockType: 'score', lockThreshold: 150, lockLabel: '🔒 150 pts' }
+            ],
+            npcSlots: []
+        },
+
+        // ── Six private rooms ──────────────────────────────────
+        privateRoom1: {
+            id: 'privateRoom1', name: "His Room", color: '#4a3058', floorColor: '#3a2448',
+            hint: "Worth 10 pts. A private encounter room.",
+            locationKey: 'hisRoom',
+            doors: [
+                { side: 'right', offset: 80, toRoom: 'privateAnteroom', exitSide: 'left', exitOffset: 80, locked: false }
+            ],
+            npcSlots: [{ x: 300, y: 250 }],
+            narrow: true
+        },
+        privateRoom2: {
+            id: 'privateRoom2', name: "Empty Room", color: '#3a3858', floorColor: '#2e2c48',
+            hint: "A quiet, empty room.",
+            locationKey: null,
+            doors: [
+                { side: 'right', offset: 200, toRoom: 'privateAnteroom', exitSide: 'left', exitOffset: 200, locked: false }
+            ],
+            npcSlots: [],
+            narrow: true
+        },
+        privateRoom3: {
+            id: 'privateRoom3', name: "Private Room 3", color: '#503040', floorColor: '#402030',
+            hint: "Worth 20 pts. Locked — need 30 pts to enter.",
+            locationKey: 'seamRoom',
+            doors: [
+                { side: 'left', offset: 80, toRoom: 'privateAnteroom', exitSide: 'right', exitOffset: 80, locked: false }
+            ],
+            npcSlots: [{ x: 500, y: 250 }],
+            narrow: true
+        },
+        privateRoom4: {
+            id: 'privateRoom4', name: "Private Room 4", color: '#504030', floorColor: '#403020',
+            hint: "Worth 25 pts. Locked — need 60 pts to enter.",
+            locationKey: 'coatRoom',
+            doors: [
+                { side: 'left', offset: 200, toRoom: 'privateAnteroom', exitSide: 'right', exitOffset: 200, locked: false }
+            ],
+            npcSlots: [{ x: 520, y: 270 }],
+            narrow: true
+        },
+        privateRoom5: {
+            id: 'privateRoom5', name: "Private Room 5", color: '#305050', floorColor: '#204040',
+            hint: "Worth 30 pts. Locked — need 100 pts to enter.",
+            locationKey: 'bathroom',
+            doors: [
+                { side: 'bottom', offset: 100, toRoom: 'privateAnteroom', exitSide: 'top', exitOffset: 100, locked: false }
+            ],
+            npcSlots: [{ x: 490, y: 250 }],
+            narrow: true
+        },
+        privateRoom6: {
+            id: 'privateRoom6', name: "Private Room 6", color: '#4a3050', floorColor: '#3a2040',
+            hint: "Worth 40 pts! Locked — need 150 pts to enter.",
+            locationKey: 'buttonRoom',
+            doors: [
+                { side: 'bottom', offset: 280, toRoom: 'privateAnteroom', exitSide: 'top', exitOffset: 280, locked: false }
+            ],
+            npcSlots: [{ x: 500, y: 240 }],
+            narrow: true
+        },
+
+        // ── Weight / score-gated chain ─────────────────────────
+        weightRoom: {
+            id: 'weightRoom', name: "Weight Room", color: '#3a4a5e', floorColor: '#2e3a4e',
+            hint: "Worth 15 pts. Unlocked and accessible.",
+            locationKey: 'weightRoom',
+            doors: [
+                { side: 'left',  offset: 220, toRoom: 'baths',    exitSide: 'right', exitOffset: 120, locked: false },
+                { side: 'right', offset: 220, toRoom: 'seamRoom', exitSide: 'left',  exitOffset: 220,
+                  locked: true, lockType: 'score', lockThreshold: 50, lockLabel: '🔒 50 pts' }
+            ],
+            npcSlots: [{ x: 500, y: 260 }]
+        },
+        seamRoom: {
+            id: 'seamRoom', name: "Seam Room", color: '#4a4a3e', floorColor: '#3a3a2e',
+            hint: "Worth 20 pts. Deeper into the bathhouse.",
+            locationKey: 'seamRoom',
+            doors: [
+                { side: 'left',  offset: 220, toRoom: 'weightRoom', exitSide: 'right', exitOffset: 220, locked: false },
+                { side: 'right', offset: 220, toRoom: 'coatRoom',   exitSide: 'left',  exitOffset: 220,
+                  locked: true, lockType: 'score', lockThreshold: 100, lockLabel: '🔒 100 pts' }
+            ],
+            npcSlots: [{ x: 480, y: 240 }]
+        },
+        coatRoom: {
+            id: 'coatRoom', name: "Coat Room", color: '#5a4a4a', floorColor: '#4a3a3a',
+            hint: "Worth 25 pts. Getting exclusive.",
+            locationKey: 'coatRoom',
+            doors: [
+                { side: 'left',  offset: 220, toRoom: 'seamRoom', exitSide: 'right', exitOffset: 220, locked: false },
+                { side: 'right', offset: 220, toRoom: 'bathroom', exitSide: 'left',  exitOffset: 220,
+                  locked: true, lockType: 'score', lockThreshold: 175, lockLabel: '🔒 175 pts' }
+            ],
+            npcSlots: [{ x: 520, y: 270 }]
+        },
+        bathroom: {
+            id: 'bathroom', name: "Bathroom", color: '#3a5a5a', floorColor: '#2a4a4a',
+            hint: "Worth 30 pts. Almost to the back.",
+            locationKey: 'bathroom',
+            doors: [
+                { side: 'left',  offset: 220, toRoom: 'coatRoom',   exitSide: 'right', exitOffset: 220, locked: false },
+                { side: 'right', offset: 220, toRoom: 'buttonRoom', exitSide: 'left',  exitOffset: 220,
+                  locked: true, lockType: 'score', lockThreshold: 275, lockLabel: '🔒 275 pts' }
+            ],
+            npcSlots: [{ x: 490, y: 250 }]
+        },
+        buttonRoom: {
+            id: 'buttonRoom', name: "Button Room", color: '#5a3a4a', floorColor: '#4a2a3a',
+            hint: "Worth 40 pts! The highest value room.",
+            locationKey: 'buttonRoom',
+            doors: [
+                { side: 'left', offset: 220, toRoom: 'bathroom', exitSide: 'right', exitOffset: 220, locked: false }
+            ],
+            npcSlots: [{ x: 500, y: 240 }]
+        },
+
+        // ── Store ──────────────────────────────────────────────
+        storeRoom: {
+            id: 'storeRoom', name: "The Backroom Store", color: '#3a5a3a', floorColor: '#2a4a2a',
+            hint: "Talk to the Shopkeeper to buy services.",
+            locationKey: null,
+            doors: [
+                { side: 'top', offset: 370, toRoom: 'baths', exitSide: 'bottom', exitOffset: 370, locked: false }
+            ],
+            npcSlots: [],
+            hasShopkeeper: true,
+            shopkeeperPos: { x: 400, y: 180 }
+        }
+    };
+
+    // ============================================================
+    //  PLAYER SPRITE (PNG image)
+    // ============================================================
+    const PLAYER_SPEED = 3.5;
+    const INTERACTION_DISTANCE = 60;
+
+    const PLAYER_DRAW_W = 36;
+    const PLAYER_DRAW_H = 58;
+
+    // Source sprite trimming (matching Phaser config)
+    const SPRITE_SRC_X = 76;
+    const SPRITE_SRC_Y = 352;
+    const SPRITE_SRC_W = 300;
+    const SPRITE_SRC_H = 488;
+
+    const playerSpriteImg = new Image();
+    let playerSpriteReady = false;
+    playerSpriteImg.onload = () => { playerSpriteReady = true; };
+    playerSpriteImg.src = 'assets/Sprite-0001.png';
+
+    // ============================================================
+    //  NPC CONSTANTS
+    // ============================================================
+    const NPC_HEAD_RADIUS = 10;
+    const NPC_BODY_WIDTH  = 22;
+    const NPC_BODY_HEIGHT = 28;
+
+    const NPC_COLORS = [
+        { body: '#6a5acd', head: '#9b8fdb' },
+        { body: '#cd5a6a', head: '#db8f9b' },
+        { body: '#5a8acd', head: '#8fb0db' },
+        { body: '#cd8a5a', head: '#dbb08f' }
+    ];
+
+    const SHOPKEEPER_COLORS = { body: '#2e7d32', head: '#a5d6a7' };
+
+    // ============================================================
+    //  PLAYER STATE
+    // ============================================================
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
+
+    let player = {
+        score: 0,
+        services: {},
+        turnsLeft: INITIAL_TURNS,
+        inBonusRound: false,
+        x: 200,
+        y: 250,
+        isMoving: false,
+        animFrame: 0,
+        animTimer: 0,
+        animInterval: 160,
+        currentRoom: 'lockerRoom'
+    };
+
+    let keys = {};
+    let currentPushers = [];
+    let roomNpcs = {};
+    let selectedPusher = null;
+    let usedServicesForCurrentInteraction = [];
+    let interactableTarget = null;
+    let gameLoopRunning = false;
+    let lastFrameTime = 0;
+    let transitionAlpha = 0;
+    let transitionTarget = null;
+
+    // DOM refs
+    const playerScoreEl      = document.getElementById('player-score');
+    const turnsLeftEl         = document.getElementById('turns-left');
+    const queenAgeEl          = document.getElementById('queen-age');
+    const servicesListEl      = document.getElementById('services-list');
+    const interactionModalEl  = document.getElementById('interaction-modal');
+    const storeModalEl        = document.getElementById('store-modal');
+    const reportModalEl       = document.getElementById('report-modal');
+    const gameOverModalEl     = document.getElementById('game-over-modal');
+    const messageBoxEl        = document.getElementById('messageBox');
+    const gamePhaseMessageEl  = document.getElementById('game-phase-message');
+    const currentRoomNameEl   = document.getElementById('current-room-name');
+    const currentRoomHintEl   = document.getElementById('current-room-hint');
+
+    // ============================================================
+    //  UTILITY FUNCTIONS
+    // ============================================================
+    function getRandomInt(min, max) {
+        return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+    function getRandomElement(arr) {
+        return arr[Math.floor(Math.random() * arr.length)];
+    }
+    function showMessage(text, duration = 3000) {
+        messageBoxEl.textContent = text;
+        messageBoxEl.classList.add('show');
+        setTimeout(() => { messageBoxEl.classList.remove('show'); }, duration);
+    }
+    function distance(x1, y1, x2, y2) {
+        return Math.sqrt((x2 - x1) ** 2 + (y2 - y1) ** 2);
+    }
+
+    // ============================================================
+    //  NPC GENERATION
+    // ============================================================
+    function generateButtonPusher(locationKey) {
+        const age = getRandomInt(20, 65);
+        const frequencyKey = getRandomElement(Object.keys(FREQUENCIES));
+        const tirednessKey  = getRandomElement(Object.keys(TIREDNESS_LEVELS));
+        const finalLocationKey = locationKey || getRandomElement(Object.keys(LOCATIONS));
+        const lightsOn = Math.random() < 0.5;
+
+        let quarks = {};
+        QUARK_TYPES.forEach(q => { if (Math.random() < 0.4) quarks[q] = true; });
+        if (Object.keys(quarks).length === 0) {
+            quarks[getRandomElement(QUARK_TYPES)] = true;
+        }
+
+        let name = `Guy (Age ${age})`;
+        let isGroup = false;
+        if (Math.random() < 0.1) {
+            name = `An Enthusiastic Group (Avg. Age ${age})`;
+            isGroup = true;
+        }
+
+        return {
+            id: Date.now() + Math.random(),
+            name, age,
+            frequency: FREQUENCIES[frequencyKey],
+            tiredness: TIREDNESS_LEVELS[tirednessKey],
+            location: LOCATIONS[finalLocationKey],
+            lightsOn, quarks,
+            position: getRandomElement(POSITION_TYPES),
+            hasSTD: Math.random() < STD_CHANCE,
+            isGroup
+        };
+    }
+
+    // ============================================================
+    //  SCORING
+    // ============================================================
+    function calculateBasePoints(pusher) {
+        let basePoints = 0;
+        basePoints += pusher.frequency.points;
+        basePoints += Math.abs(QUEEN_AGE - pusher.age);
+        basePoints += pusher.tiredness.points;
+        basePoints += pusher.location.points;
+        if (pusher.lightsOn) basePoints += 10;
+        if (pusher.isGroup)  basePoints = Math.round(basePoints * 1.5);
+        return basePoints;
+    }
+
+    // ============================================================
+    //  ROOM & DOOR HELPERS
+    // ============================================================
+    function getCurrentRoom() { return ROOMS[player.currentRoom]; }
+
+    function getDoorRect(door) {
+        switch (door.side) {
+            case 'left':   return { x: 0,                         y: door.offset, w: DOOR_DEPTH, h: DOOR_WIDTH };
+            case 'right':  return { x: CANVAS_W - DOOR_DEPTH,     y: door.offset, w: DOOR_DEPTH, h: DOOR_WIDTH };
+            case 'top':    return { x: door.offset,               y: 0,           w: DOOR_WIDTH, h: DOOR_DEPTH };
+            case 'bottom': return { x: door.offset, y: CANVAS_H - DOOR_DEPTH,     w: DOOR_WIDTH, h: DOOR_DEPTH };
+        }
+    }
+
+    function getExitPosition(door) {
+        switch (door.exitSide) {
+            case 'left':   return { x: DOOR_DEPTH + 30,              y: door.exitOffset + DOOR_WIDTH / 2 };
+            case 'right':  return { x: CANVAS_W - DOOR_DEPTH - 50,   y: door.exitOffset + DOOR_WIDTH / 2 };
+            case 'top':    return { x: door.exitOffset + DOOR_WIDTH / 2, y: DOOR_DEPTH + 30 };
+            case 'bottom': return { x: door.exitOffset + DOOR_WIDTH / 2, y: CANVAS_H - DOOR_DEPTH - 60 };
+        }
+    }
+
+    function isDoorLocked(door) {
+        if (!door.locked) return false;
+        if (door.lockType === 'score') return player.score < door.lockThreshold;
+        return door.locked;
+    }
+
+    function checkDoorCollision() {
+        const room = getCurrentRoom();
+        const pw = PLAYER_DRAW_W;
+        const ph = PLAYER_DRAW_H;
+
+        for (const door of room.doors) {
+            const dr = getDoorRect(door);
+            if (player.x + pw > dr.x && player.x < dr.x + dr.w &&
+                player.y + ph > dr.y && player.y < dr.y + dr.h) {
+
+                if (isDoorLocked(door)) {
+                    showMessage(`🔒 Locked! You need ${door.lockThreshold} pts. (You have ${player.score})`, 2000);
+                    switch (door.side) {
+                        case 'left':   player.x = dr.x + dr.w + 2; break;
+                        case 'right':  player.x = dr.x - pw - 2;  break;
+                        case 'top':    player.y = dr.y + dr.h + 2; break;
+                        case 'bottom': player.y = dr.y - ph - 2;  break;
+                    }
+                    return;
+                }
+
+                const exitPos = getExitPosition(door);
+                transitionTarget = { roomId: door.toRoom, exitX: exitPos.x, exitY: exitPos.y };
+                transitionAlpha = 0.01;
+                return;
+            }
+        }
+    }
+
+    function executeRoomTransition() {
+        player.currentRoom = transitionTarget.roomId;
+        player.x = transitionTarget.exitX;
+        player.y = transitionTarget.exitY;
+        transitionTarget = null;
+        transitionAlpha  = 0;
+
+        const room = getCurrentRoom();
+        if (room.npcSlots.length > 0 && !roomNpcs[room.id]) {
+            spawnNpcInRoom(room.id);
+        }
+        updateRoomIndicator();
+    }
+
+    function spawnNpcInRoom(roomId) {
+        const room = ROOMS[roomId];
+        if (!room || room.npcSlots.length === 0) return;
+        const locKey = room.locationKey;
+        if (!locKey) return;
+        roomNpcs[roomId] = {
+            data: generateButtonPusher(locKey),
+            colorIndex: getRandomInt(0, NPC_COLORS.length - 1)
+        };
+    }
+
+    // ============================================================
+    //  RENDERING
+    // ============================================================
+    function drawRoom() {
+        const room = getCurrentRoom();
+
+        // Floor
+        ctx.fillStyle = room.floorColor;
+        ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+
+        // Floor tile grid
+        ctx.strokeStyle = 'rgba(255,255,255,0.03)';
+        ctx.lineWidth = 1;
+        for (let x = 0; x < CANVAS_W; x += 40) {
+            ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, CANVAS_H); ctx.stroke();
+        }
+        for (let y = 0; y < CANVAS_H; y += 40) {
+            ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(CANVAS_W, y); ctx.stroke();
+        }
+
+        // Walls
+        ctx.fillStyle = room.color;
+        ctx.fillRect(0, 0, CANVAS_W, WALL_THICKNESS);
+        ctx.fillRect(0, CANVAS_H - WALL_THICKNESS, CANVAS_W, WALL_THICKNESS);
+        ctx.fillRect(0, 0, WALL_THICKNESS, CANVAS_H);
+        ctx.fillRect(CANVAS_W - WALL_THICKNESS, 0, WALL_THICKNESS, CANVAS_H);
+
+        // Inner border highlight
+        ctx.strokeStyle = 'rgba(200, 180, 255, 0.15)';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(WALL_THICKNESS, WALL_THICKNESS,
+                       CANVAS_W - WALL_THICKNESS * 2, CANVAS_H - WALL_THICKNESS * 2);
+
+        // Room name watermark
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.12)';
+        ctx.font = 'bold 28px Inter';
+        ctx.textAlign = 'center';
+        ctx.fillText(room.name, CANVAS_W / 2, 50);
+        ctx.textAlign = 'left';
+
+        // Shopkeeper counter
+        if (room.hasShopkeeper) {
+            ctx.fillStyle = '#5d4037';
+            ctx.fillRect(280, 140, 240, 20);
+            ctx.fillStyle = '#6d5047';
+            ctx.fillRect(280, 120, 240, 20);
+            ctx.fillStyle = '#4e342e';
+            ctx.fillRect(280, 140, 240, 50);
+            ctx.fillStyle = '#795548';
+            ctx.fillRect(284, 144, 232, 42);
+        }
+
+        // Baths: draw some pool outlines
+        if (room.id === 'baths') {
+            ctx.strokeStyle = 'rgba(80,180,220,0.25)';
+            ctx.lineWidth = 3;
+            ctx.strokeRect(80, 100, 260, 300);
+            ctx.strokeRect(460, 100, 260, 300);
+            ctx.fillStyle = 'rgba(40,140,200,0.08)';
+            ctx.fillRect(80, 100, 260, 300);
+            ctx.fillRect(460, 100, 260, 300);
+        }
+
+        // Locker Room: draw locker outlines
+        if (room.id === 'lockerRoom') {
+            ctx.fillStyle = 'rgba(150,150,180,0.15)';
+            for (let i = 0; i < 6; i++) {
+                ctx.fillRect(60 + i * 100, 60, 70, 140);
+                ctx.strokeStyle = 'rgba(200,200,255,0.2)';
+                ctx.lineWidth = 1;
+                ctx.strokeRect(60 + i * 100, 60, 70, 140);
+            }
+        }
+
+        // Private anteroom: six door markers
+        if (room.id === 'privateAnteroom') {
+            ctx.fillStyle = 'rgba(255,255,255,0.06)';
+            ctx.font = '11px Inter';
+            ctx.textAlign = 'center';
+            ctx.fillText('← Rooms 1 & 2', 80, CANVAS_H / 2);
+            ctx.fillText('Rooms 3 & 4 →', CANVAS_W - 80, CANVAS_H / 2);
+            ctx.fillText('Rooms 5 & 6 ↑', CANVAS_W / 2, 30);
+            ctx.textAlign = 'left';
+        }
+
+        // Doors
+        for (const door of room.doors) {
+            drawDoor(door);
+        }
+    }
+
+    function drawDoor(door) {
+        const dr     = getDoorRect(door);
+        const locked = isDoorLocked(door);
+
+        ctx.fillStyle = locked ? '#6b3030' : '#2e6d32';
+        ctx.fillRect(dr.x, dr.y, dr.w, dr.h);
+
+        const inset = 3;
+        ctx.fillStyle = locked ? '#8b4040' : '#4caf50';
+        ctx.fillRect(dr.x + inset, dr.y + inset, dr.w - inset * 2, dr.h - inset * 2);
+
+        ctx.shadowColor = locked ? '#ff4444' : '#44ff44';
+        ctx.shadowBlur  = 12;
+        ctx.fillStyle   = 'transparent';
+        ctx.fillRect(dr.x, dr.y, dr.w, dr.h);
+        ctx.shadowBlur = 0;
+
+        if (locked && door.lockLabel) {
+            ctx.save();
+            ctx.font      = 'bold 11px Inter';
+            ctx.fillStyle = '#ffaaaa';
+            ctx.textAlign = 'center';
+            const lx = dr.x + dr.w / 2;
+            const ly = (door.side === 'left' || door.side === 'right') ? dr.y - 8 : dr.y + dr.h + 14;
+            ctx.fillText(door.lockLabel, lx, ly);
+            ctx.restore();
+        }
+
+        const destRoom = ROOMS[door.toRoom];
+        if (destRoom) {
+            ctx.save();
+            ctx.font      = '10px Inter';
+            ctx.fillStyle = locked ? 'rgba(255,170,170,0.6)' : 'rgba(170,255,170,0.8)';
+            ctx.textAlign = 'center';
+            const lx = dr.x + dr.w / 2;
+            const ly = (door.side === 'left' || door.side === 'right') ? dr.y + dr.h + 14 : dr.y - 6;
+            ctx.fillText('→ ' + destRoom.name, lx, ly);
+            ctx.restore();
+        }
+    }
+
+    function drawPlayerSprite() {
+        if (playerSpriteReady) {
+            ctx.drawImage(
+                playerSpriteImg,
+                SPRITE_SRC_X, SPRITE_SRC_Y, SPRITE_SRC_W, SPRITE_SRC_H,
+                player.x, player.y, PLAYER_DRAW_W, PLAYER_DRAW_H
+            );
+        } else {
+            ctx.fillStyle = '#FF69B4';
+            ctx.fillRect(player.x, player.y, PLAYER_DRAW_W, PLAYER_DRAW_H);
+            ctx.fillStyle = '#FFDAB9';
+            ctx.beginPath();
+            ctx.arc(player.x + PLAYER_DRAW_W / 2, player.y + 8, 10, 0, Math.PI * 2);
+            ctx.fill();
+        }
+    }
+
+    function drawNpc(x, y, colorSet, label, isShopkeeper = false) {
+        ctx.fillStyle = 'rgba(0,0,0,0.2)';
+        ctx.beginPath();
+        ctx.ellipse(x, y + NPC_BODY_HEIGHT + NPC_HEAD_RADIUS + 4, 16, 5, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = colorSet.body;
+        ctx.fillRect(x - NPC_BODY_WIDTH / 2, y, NPC_BODY_WIDTH, NPC_BODY_HEIGHT);
+
+        ctx.fillStyle = 'rgba(0,0,0,0.15)';
+        ctx.fillRect(x - NPC_BODY_WIDTH / 2, y + NPC_BODY_HEIGHT * 0.4, NPC_BODY_WIDTH, 3);
+
+        ctx.fillStyle = colorSet.head;
+        ctx.beginPath();
+        ctx.arc(x, y - NPC_HEAD_RADIUS + 2, NPC_HEAD_RADIUS, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#222';
+        ctx.fillRect(x - 4, y - NPC_HEAD_RADIUS, 3, 3);
+        ctx.fillRect(x + 2, y - NPC_HEAD_RADIUS, 3, 3);
+
+        ctx.save();
+        ctx.font      = isShopkeeper ? 'bold 12px Inter' : '11px Inter';
+        ctx.fillStyle = isShopkeeper ? '#a5d6a7' : '#d0c0e8';
+        ctx.textAlign = 'center';
+        ctx.fillText(label, x, y - NPC_HEAD_RADIUS - 14);
+        ctx.restore();
+
+        if (isShopkeeper) {
+            ctx.fillStyle = '#a5d6a7';
+            ctx.fillRect(x - NPC_BODY_WIDTH / 2 + 3, y + 8, NPC_BODY_WIDTH - 6, NPC_BODY_HEIGHT - 12);
+            ctx.fillStyle = '#2e7d32';
+            ctx.fillRect(x - 2, y + 6, 4, NPC_BODY_HEIGHT - 8);
+        }
+    }
+
+    function drawNpcsInRoom() {
+        const room = getCurrentRoom();
+
+        const npc = roomNpcs[room.id];
+        if (npc && room.npcSlots.length > 0) {
+            const slot   = room.npcSlots[0];
+            const colors = NPC_COLORS[npc.colorIndex % NPC_COLORS.length];
+            const label  = npc.data.isGroup ? '👥 Group' : npc.data.name.substring(0, 20);
+            drawNpc(slot.x, slot.y, colors, label);
+        }
+
+        if (room.hasShopkeeper) {
+            const sp = room.shopkeeperPos;
+            drawNpc(sp.x, sp.y - 50, SHOPKEEPER_COLORS, '🏪 Shopkeeper', true);
+        }
+    }
+
+    function drawInteractionPrompt() {
+        if (!interactableTarget) return;
+        const pcx = player.x + PLAYER_DRAW_W / 2;
+        const text = interactableTarget.type === 'shopkeeper' ? 'Press E — Shop' : 'Press E — Interact';
+
+        ctx.save();
+        ctx.font = 'bold 14px Inter';
+        ctx.textAlign = 'center';
+        const tm   = ctx.measureText(text);
+        const px   = pcx;
+        const py   = player.y - 20;
+        const pillW = tm.width + 20;
+        const pillH = 24;
+
+        ctx.fillStyle = 'rgba(255,255,255,0.9)';
+        ctx.beginPath();
+        ctx.roundRect(px - pillW / 2, py - pillH / 2, pillW, pillH, 6);
+        ctx.fill();
+
+        ctx.fillStyle = '#3d2c5a';
+        ctx.fillText(text, px, py + 5);
+        ctx.restore();
+    }
+
+    function drawTransitionOverlay() {
+        if (transitionAlpha > 0) {
+            ctx.fillStyle = `rgba(0, 0, 0, ${Math.min(1, transitionAlpha)})`;
+            ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+        }
+    }
+
+    function render() {
+        ctx.clearRect(0, 0, CANVAS_W, CANVAS_H);
+        drawRoom();
+        drawNpcsInRoom();
+        drawPlayerSprite();
+        drawInteractionPrompt();
+        drawTransitionOverlay();
+    }
+
+    // ============================================================
+    //  INPUT HANDLING
+    // ============================================================
+    window.addEventListener('keydown', e => {
+        keys[e.key.toLowerCase()] = true;
+        if (['arrowup','arrowdown','arrowleft','arrowright',' '].includes(e.key.toLowerCase())) {
+            e.preventDefault();
+        }
+    });
+    window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
+
+    function isAnyModalOpen() {
+        return !interactionModalEl.classList.contains('hidden') ||
+               !storeModalEl.classList.contains('hidden')      ||
+               !reportModalEl.classList.contains('hidden')     ||
+               !gameOverModalEl.classList.contains('hidden');
+    }
+
+    function handleInput(deltaMs) {
+        if (isAnyModalOpen() || transitionTarget) return;
+
+        let dx = 0, dy = 0;
+        if (keys['w'] || keys['arrowup'])    dy = -1;
+        if (keys['s'] || keys['arrowdown'])  dy =  1;
+        if (keys['a'] || keys['arrowleft'])  dx = -1;
+        if (keys['d'] || keys['arrowright']) dx =  1;
+
+        if (dx !== 0 && dy !== 0) { dx *= 0.707; dy *= 0.707; }
+
+        let nx = player.x + dx * PLAYER_SPEED;
+        let ny = player.y + dy * PLAYER_SPEED;
+
+        const pw   = PLAYER_DRAW_W;
+        const ph   = PLAYER_DRAW_H;
+        const room = getCurrentRoom();
+
+        let minX = WALL_THICKNESS;
+        let maxX = CANVAS_W - WALL_THICKNESS - pw;
+        let minY = WALL_THICKNESS;
+        let maxY = CANVAS_H - WALL_THICKNESS - ph;
+
+        const pcyNow = ny + ph / 2;
+        const pcxNow = nx + pw / 2;
+
+        for (const door of room.doors) {
+            const dr = getDoorRect(door);
+            if (door.side === 'right'  && pcyNow > dr.y && pcyNow < dr.y + dr.h) maxX = CANVAS_W;
+            if (door.side === 'left'   && pcyNow > dr.y && pcyNow < dr.y + dr.h) minX = -pw;
+            if (door.side === 'bottom' && pcxNow > dr.x && pcxNow < dr.x + dr.w) maxY = CANVAS_H;
+            if (door.side === 'top'    && pcxNow > dr.x && pcxNow < dr.x + dr.w) minY = -ph;
+        }
+
+        nx = Math.max(minX, Math.min(maxX, nx));
+        ny = Math.max(minY, Math.min(maxY, ny));
+
+        player.x = nx;
+        player.y = ny;
+
+        const moving = (dx !== 0 || dy !== 0);
+        if (moving) {
+            player.animTimer += deltaMs;
+            if (player.animTimer >= player.animInterval) {
+                player.animFrame = (player.animFrame + 1) % 2;
+                player.animTimer = 0;
+            }
+        } else {
+            player.animFrame = 0;
+            player.animTimer = 0;
+        }
+        player.isMoving = moving;
+
+        checkDoorCollision();
+        checkInteractions();
+
+        if (keys['e'] || keys[' ']) {
+            keys['e'] = false;
+            keys[' '] = false;
+            if (interactableTarget) {
+                if (interactableTarget.type === 'shopkeeper') openStore();
+                else if (interactableTarget.type === 'npc')   startInteraction(interactableTarget.data);
+            }
+        }
+    }
+
+    function checkInteractions() {
+        const pw  = PLAYER_DRAW_W;
+        const ph  = PLAYER_DRAW_H;
+        const pcx = player.x + pw / 2;
+        const pcy = player.y + ph / 2;
+        const room = getCurrentRoom();
+
+        interactableTarget = null;
+
+        const npc = roomNpcs[room.id];
+        if (npc && room.npcSlots.length > 0) {
+            const slot = room.npcSlots[0];
+            if (distance(pcx, pcy, slot.x, slot.y + NPC_BODY_HEIGHT / 2) < INTERACTION_DISTANCE) {
+                interactableTarget = { type: 'npc', data: npc.data, x: slot.x, y: slot.y };
+            }
+        }
+
+        if (room.hasShopkeeper) {
+            const sp = room.shopkeeperPos;
+            if (distance(pcx, pcy, sp.x, sp.y) < INTERACTION_DISTANCE + 20) {
+                interactableTarget = { type: 'shopkeeper', x: sp.x, y: sp.y };
+            }
+        }
+    }
+
+    // ============================================================
+    //  TRANSITION
+    // ============================================================
+    function updateTransition(deltaMs) {
+        if (!transitionTarget) return;
+
+        transitionAlpha += deltaMs / 300;
+        if (transitionAlpha >= 1.0) {
+            executeRoomTransition();
+            transitionAlpha = -0.01;
+        }
+        if (transitionAlpha < 0) {
+            transitionAlpha += deltaMs / 200;
+            if (transitionAlpha >= 0) transitionAlpha = 0;
+        }
+    }
+
+    // ============================================================
+    //  UI UPDATES
+    // ============================================================
+    function updateStatsDisplay() {
+        playerScoreEl.textContent = player.score;
+        turnsLeftEl.textContent   = player.turnsLeft;
+        queenAgeEl.textContent    = QUEEN_AGE;
+
+        servicesListEl.innerHTML = '';
+        let hasServices = false;
+        for (const serviceId in player.services) {
+            if (player.services[serviceId] > 0) {
+                hasServices = true;
+                const service = ALL_SERVICES.find(s => s.id === serviceId);
+                const span = document.createElement('span');
+                span.textContent = `${service.name} (x${player.services[serviceId]})`;
+                servicesListEl.appendChild(span);
+            }
+        }
+        if (!hasServices) {
+            servicesListEl.innerHTML = '<span style="color:#aaa;font-size:0.8em;">No services. Visit the store!</span>';
+        }
+    }
+
+    function updateRoomIndicator() {
+        const room = getCurrentRoom();
+        currentRoomNameEl.textContent = room.name;
+        currentRoomHintEl.textContent = room.hint;
+    }
+
+    // ============================================================
+    //  INTERACTION LOGIC
+    // ============================================================
+    function startInteraction(pusherData) {
+        selectedPusher = { ...pusherData };
+        usedServicesForCurrentInteraction = [];
+
+        document.getElementById('modal-title').textContent = `Interact with ${pusherData.name}`;
+        document.getElementById('pusher-details').innerHTML = `
+            <p><strong>Age:</strong> ${pusherData.age}</p>
+            <p><strong>Frequents:</strong> ${pusherData.frequency.name}</p>
+            <p><strong>Energy Level:</strong> ${pusherData.tiredness.name}</p>
+            <p><strong>Location:</strong> ${pusherData.location.name}</p>
+            <p><strong>Lights:</strong> ${pusherData.lightsOn ? 'On' : 'Off'}</p>
+            <p><strong>Position:</strong> <span style="background:#8a4cac;color:white;padding:2px 8px;border-radius:4px;font-size:0.9em;">${pusherData.position}</span></p>
+            ${pusherData.isGroup ? '<p class="font-bold text-red-500">This is a group!</p>' : ''}
+            <p><strong>Base Point Potential:</strong> ${calculateBasePoints(pusherData)}</p>
+        `;
+
+        document.getElementById('pusher-quarks').innerHTML = Object.keys(pusherData.quarks).length > 0
+            ? Object.keys(pusherData.quarks).map(q => `<span class="quark-tag">${q}</span>`).join('')
+            : '<span class="text-sm text-gray-500">No specific quirks noted.</span>';
+
+        renderServiceOptions();
+        renderSwitchItUp();
+        updateSelectedServicesCostPenalty();
+        interactionModalEl.classList.remove('hidden');
+    }
+
+    function renderServiceOptions() {
+        const el = document.getElementById('services-options');
+        el.innerHTML = '';
+        // Only show non-position items in the regular services section
+        ALL_SERVICES.filter(s => !s.isPositionItem).forEach(service => {
+            if (player.services[service.id] && player.services[service.id] > 0) {
+                const div = document.createElement('div');
+                div.className = 'flex justify-between items-center';
+                div.innerHTML = `
+                    <label for="service-${service.id}" class="text-sm">
+                        ${service.name} (Avail: ${player.services[service.id]}) — Cost: ${service.cost}, Penalty: ${service.penalty}
+                        <p class="text-xs text-gray-500">${service.description}</p>
+                    </label>
+                    <input type="checkbox" id="service-${service.id}" data-service-id="${service.id}" class="form-checkbox h-5 w-5 text-purple-600 rounded">
+                `;
+                el.appendChild(div);
+                div.querySelector('input').addEventListener('change', (event) => handleServiceSelection(event, service));
+            }
+        });
+        if (!el.innerHTML) {
+            el.innerHTML = '<p class="text-sm text-gray-500">You have no services to use. Visit the store!</p>';
+        }
+    }
+
+    // ── SWITCH IT UP panel ──────────────────────────────────────────
+    function getPositionItemsOwned() {
+        return ALL_SERVICES.filter(s => s.isPositionItem && player.services[s.id] > 0);
+    }
+
+    function renderSwitchItUp() {
+        const section   = document.getElementById('switch-it-up-section');
+        const checkboxes = document.getElementById('position-item-checkboxes');
+        const targetDiv  = document.getElementById('target-position-div');
+        const probDisplay = document.getElementById('switch-probability-display');
+        const ownedItems = getPositionItemsOwned();
+
+        checkboxes.innerHTML = '';
+        targetDiv.classList.add('hidden');
+        probDisplay.textContent = '';
+        document.getElementById('target-position-select').value = '';
+
+        if (ownedItems.length === 0) {
+            section.classList.add('hidden');
+            return;
+        }
+        section.classList.remove('hidden');
+
+        ownedItems.forEach(item => {
+            const label = document.createElement('label');
+            label.style.cssText = 'display:flex;align-items:center;gap:4px;font-size:0.9em;cursor:pointer;';
+            label.innerHTML = `<input type="checkbox" id="positem-${item.id}" data-item-id="${item.id}"> <strong>${item.name}</strong> (x${player.services[item.id]})`;
+            checkboxes.appendChild(label);
+            label.querySelector('input').addEventListener('change', onPositionItemChange);
+        });
+
+        document.getElementById('target-position-select').addEventListener('change', updateProbDisplay);
+    }
+
+    function onPositionItemChange() {
+        const anyChecked = [...document.querySelectorAll('#position-item-checkboxes input[type=checkbox]')].some(c => c.checked);
+        const targetDiv = document.getElementById('target-position-div');
+        if (anyChecked) {
+            targetDiv.classList.remove('hidden');
+        } else {
+            targetDiv.classList.add('hidden');
+            document.getElementById('switch-probability-display').textContent = '';
+        }
+        updateProbDisplay();
+    }
+
+    // Returns { Bottom: pct, Versatile: pct, Side: pct } or similar based on guy's position
+    // Also returns a label rank: high/mid/low for each option
+    function getPositionSwitchChance(guyPosition, usedItemIds) {
+        const hasK = usedItemIds.includes('itemK');
+        const hasG = usedItemIds.includes('itemG');
+        const hasT = usedItemIds.includes('itemT');
+
+        let bonus = 0;
+        const count = [hasK, hasG, hasT].filter(Boolean).length;
+        if (count === 3)            bonus = 50;  // all three  → 65/75/85
+        else if (count === 2)       bonus = 20;  // any two   → 35/45/55
+        else if (hasT)              bonus = 10;  // T alone   → 25/35/45
+        else if (hasG)              bonus = 5;   // G alone   → 20/30/40
+        else if (hasK)              bonus = 0;   // K alone   → 15/25/35
+
+        const lo = 15 + bonus;
+        const mi = 25 + bonus;
+        const hi = 35 + bonus;
+
+        // Maps: [choice → { pct, multiplier }]
+        // multiplier: highest prob = x2, mid = x3, lowest = x4
+        const tables = {
+            Top:       { Bottom: { pct: lo, mult: 4 }, Versatile: { pct: mi, mult: 3 }, Side:      { pct: hi, mult: 2 } },
+            Bottom:    { Top:    { pct: lo, mult: 4 }, Side:      { pct: mi, mult: 3 }, Versatile: { pct: hi, mult: 2 } },
+            Side:      { Versatile:{ pct: lo, mult: 4 }, Bottom:  { pct: mi, mult: 3 }, Top:       { pct: hi, mult: 2 } },
+            Versatile: { Side:   { pct: lo, mult: 4 }, Top:      { pct: mi, mult: 3 }, Bottom:    { pct: hi, mult: 2 } }
+        };
+        return tables[guyPosition] || {};
+    }
+
+    function updateProbDisplay() {
+        if (!selectedPusher) return;
+        const probDisplay = document.getElementById('switch-probability-display');
+        const targetPos = document.getElementById('target-position-select').value;
+        if (!targetPos) { probDisplay.textContent = ''; return; }
+
+        if (targetPos === selectedPusher.position) {
+            probDisplay.textContent = `⚠️ Same position as ${selectedPusher.name} — null choice (no effect).`;
+            probDisplay.style.color = '#888';
+            return;
+        }
+
+        const checkedIds = [...document.querySelectorAll('#position-item-checkboxes input[type=checkbox]:checked')]
+            .map(c => c.dataset.itemId);
+        if (checkedIds.length === 0) { probDisplay.textContent = ''; return; }
+
+        const table = getPositionSwitchChance(selectedPusher.position, checkedIds);
+        const entry = table[targetPos];
+        if (!entry) { probDisplay.textContent = ''; return; }
+
+        const multLabel = entry.mult === 2 ? '2×' : entry.mult === 3 ? '3×' : '4×';
+        probDisplay.textContent = `Success chance: ${entry.pct}% → Score multiplier on success: ${multLabel}`;
+        probDisplay.style.color = '#6a0dad';
+    }
+
+    function handleServiceSelection(event, service) {
+        if (event.target.checked) {
+            if (player.services[service.id] > 0) {
+                usedServicesForCurrentInteraction.push(service);
+            } else {
+                event.target.checked = false;
+                showMessage("You don't have that service!");
+            }
+        } else {
+            const idx = usedServicesForCurrentInteraction.findIndex(s => s.id === service.id);
+            if (idx > -1) usedServicesForCurrentInteraction.splice(idx, 1);
+        }
+        updateSelectedServicesCostPenalty();
+        checkMysteriousCharm();
+    }
+
+    function updateSelectedServicesCostPenalty() {
+        let totalCost = 0, totalPenalty = 0;
+        usedServicesForCurrentInteraction.forEach(s => { totalCost += s.cost; totalPenalty += s.penalty; });
+        document.getElementById('selected-services-cost').textContent    = totalCost;
+        document.getElementById('selected-services-penalty').textContent = totalPenalty;
+    }
+
+    function checkMysteriousCharm() {
+        const charmUsed     = usedServicesForCurrentInteraction.some(s => s.id === 'mysteriousCharm');
+        const quarkFlipDiv  = document.getElementById('quark-flip-target-div');
+        const quarkFlipSel  = document.getElementById('quark-flip-select');
+
+        if (charmUsed && selectedPusher && Object.keys(selectedPusher.quarks).length > 0) {
+            quarkFlipDiv.classList.remove('hidden');
+            quarkFlipSel.innerHTML = '<option value="">-- Select Quark to Flip --</option>';
+            Object.keys(selectedPusher.quarks).forEach(q => {
+                if (selectedPusher.quarks[q]) {
+                    const opt = document.createElement('option');
+                    opt.value = q;
+                    opt.textContent = q.charAt(0).toUpperCase() + q.slice(1);
+                    quarkFlipSel.appendChild(opt);
+                }
+            });
+            if (quarkFlipSel.options.length <= 1) quarkFlipDiv.classList.add('hidden');
+        } else {
+            quarkFlipDiv.classList.add('hidden');
+            quarkFlipSel.value = '';
+        }
+    }
+
+    function processInteraction(choice) {
+        if (!selectedPusher) return;
+
+        // ── Gather regular services (non-position items) ──
+        let serviceCost = 0, servicePenalty = 0, quarkFlipBonus = 0;
+        let totalServiceCostForPlayer = 0;
+        usedServicesForCurrentInteraction.forEach(s => totalServiceCostForPlayer += s.cost);
+
+        if (player.score < totalServiceCostForPlayer) {
+            showMessage("Not enough points to use selected services!", 3000);
+            return;
+        }
+
+        usedServicesForCurrentInteraction.forEach(service => {
+            if (player.services[service.id] > 0) {
+                player.services[service.id]--;
+                serviceCost    += service.cost;
+                servicePenalty += service.penalty;
+            }
+        });
+        player.score -= serviceCost;
+
+        // ── Quark flip (legacy Mysterious Charm) ──
+        const charmUsed     = usedServicesForCurrentInteraction.some(s => s.id === 'mysteriousCharm');
+        const targetedQuark = document.getElementById('quark-flip-select').value;
+        if (charmUsed && targetedQuark && selectedPusher.quarks[targetedQuark]) {
+            quarkFlipBonus = 50;
+            showMessage(`Successfully influenced the '${targetedQuark}' quark! +50 points!`, 2500);
+        }
+
+        // ── SWITCH IT UP logic ──
+        const posChecked = [...document.querySelectorAll('#position-item-checkboxes input[type=checkbox]:checked')]
+            .map(c => c.dataset.itemId);
+        const targetPosition = document.getElementById('target-position-select').value;
+        let positionMultiplier = 1;
+        let positionReport = '';
+
+        if (posChecked.length > 0 && targetPosition) {
+            // Consume the used position items
+            posChecked.forEach(itemId => {
+                if (player.services[itemId] > 0) player.services[itemId]--;
+            });
+
+            if (targetPosition === selectedPusher.position) {
+                // Null choice — no effect
+                positionReport = `🔀 SWITCH IT UP: Chose <em>${targetPosition}</em> (same as ${selectedPusher.name}'s position) — null choice, no effect.<br>`;
+            } else {
+                const table  = getPositionSwitchChance(selectedPusher.position, posChecked);
+                const entry  = table[targetPosition];
+                if (entry) {
+                    const roll = Math.random() * 100;
+                    const succeeded = roll < entry.pct;
+                    const multLabel = entry.mult === 2 ? '2×' : entry.mult === 3 ? '3×' : '4×';
+                    if (succeeded) {
+                        positionMultiplier = entry.mult;
+                        positionReport = `🔀 SWITCH IT UP: Targeted <em>${targetPosition}</em> (${entry.pct}% chance) — <strong>SUCCESS!</strong> Score multiplier: ${multLabel}.<br>`;
+                    } else {
+                        positionReport = `🔀 SWITCH IT UP: Targeted <em>${targetPosition}</em> (${entry.pct}% chance) — failed (rolled ${Math.round(roll)}%). No multiplier applied.<br>`;
+                    }
+                }
+            }
+        }
+
+        // ── Base encounter scoring ──
+        let basePusherPoints = calculateBasePoints(selectedPusher);
+        let pointsFromPusher = Math.max(0, basePusherPoints - servicePenalty);
+        let finalPoints      = pointsFromPusher + quarkFlipBonus;
+        let reportMessage    = `Engaging with ${selectedPusher.name}.<br>`;
+        reportMessage += `Base value: ${basePusherPoints} pts.<br>`;
+        if (usedServicesForCurrentInteraction.length > 0) {
+            reportMessage += `Services cost ${serviceCost} pts; reduced guy's contribution by ${servicePenalty} pts.<br>`;
+        }
+        if (quarkFlipBonus > 0) reportMessage += `Quark flip bonus: +${quarkFlipBonus} pts.<br>`;
+        reportMessage += `Subtotal from guy: ${pointsFromPusher} pts.<br>`;
+        reportMessage += positionReport;
+
+        // ── Safe / Risk modifier ──
+        let encounterSucceeded = true;
+        if (choice === 'safe') {
+            finalPoints *= 0.75;
+            reportMessage += `Chose SAFE. Points × 0.75.<br>`;
+        } else if (choice === 'risk') {
+            if (selectedPusher.hasSTD) {
+                finalPoints *= 0.5;
+                encounterSucceeded = false;
+                reportMessage += `Chose RISK. STD detected! Points × 0.5.<br>`;
+                showMessage("Risky move... and it came with a Standard Task Detractor!", 3000);
+            } else {
+                finalPoints *= 1.5;
+                reportMessage += `Chose RISK. All clear! Points × 1.5.<br>`;
+                showMessage("Risky move paid off! No STD detected.", 2500);
+            }
+        }
+
+        // ── Apply position multiplier (only if encounter also succeeded) ──
+        if (positionMultiplier > 1 && encounterSucceeded) {
+            finalPoints *= positionMultiplier;
+            reportMessage += `Position switch bonus applied: ×${positionMultiplier}.<br>`;
+        } else if (positionMultiplier > 1 && !encounterSucceeded) {
+            reportMessage += `Position switch succeeded but encounter failed — no multiplier.<br>`;
+        }
+
+        finalPoints = Math.round(finalPoints);
+        if (player.inBonusRound) { finalPoints *= 2; reportMessage += `BONUS ROUND! Points doubled!<br>`; }
+
+        player.score += finalPoints;
+        reportMessage += `<strong>Final points this interaction: ${finalPoints} pts.</strong><br>`;
+        reportMessage += `Your new total score: ${player.score} pts.`;
+
+        showReport(reportMessage);
+
+        const room = getCurrentRoom();
+        if (roomNpcs[room.id]) roomNpcs[room.id] = null;
+
+        player.turnsLeft--;
+        checkGamePhase();
+        closeInteractionModal();
+        updateStatsDisplay();
+    }
+
+    function showReport(content) {
+        document.getElementById('report-content').innerHTML = content;
+        reportModalEl.classList.remove('hidden');
+    }
+
+    function checkGamePhase() {
+        if (player.turnsLeft === BONUS_ROUND_TURNS && !player.inBonusRound) {
+            player.inBonusRound = true;
+            gamePhaseMessageEl.textContent = "🔥 CHECKOUT APPROACHING! BONUS ROUND — All points doubled!";
+            showMessage("It's nearly checkout time! BONUS ROUND: All points are doubled!", 5000);
+        }
+        if (player.turnsLeft <= 0) gameOver();
+    }
+
+    function gameOver() {
+        gamePhaseMessageEl.textContent = "FINAL CALL FOR CHECKOUT! Game Over.";
+        document.getElementById('game-over-title').textContent   = player.inBonusRound ? "Checkout Complete!" : "Time's Up!";
+        document.getElementById('game-over-message').textContent = "The Bathhouse adventure ends...";
+        document.getElementById('final-score').textContent       = player.score;
+        gameOverModalEl.classList.remove('hidden');
+    }
+
+    // ============================================================
+    //  STORE LOGIC
+    // ============================================================
+    function openStore() {
+        const el = document.getElementById('store-items-container');
+        el.innerHTML = '';
+        ALL_SERVICES.filter(s => !s.hideFromStore).forEach(service => {
+            const itemDiv = document.createElement('div');
+            itemDiv.className = 'flex justify-between items-center p-3 bg-purple-50 rounded-lg';
+            itemDiv.innerHTML = `
+                <div>
+                    <h4 class="font-semibold text-purple-700">${service.name}</h4>
+                    <p class="text-sm text-gray-600">${service.description}</p>
+                    <p class="text-sm font-medium text-purple-500">Cost: ${service.cost} points</p>
+                </div>
+                <button data-service-id="${service.id}" class="btn btn-primary buy-service-btn text-sm py-2 px-3">Buy</button>
+            `;
+            el.appendChild(itemDiv);
+        });
+
+        document.querySelectorAll('.buy-service-btn').forEach(button => {
+            button.addEventListener('click', (e) => {
+                const svcId  = e.target.dataset.serviceId;
+                const svc    = ALL_SERVICES.find(s => s.id === svcId);
+                if (player.score >= svc.cost) {
+                    player.score -= svc.cost;
+                    player.services[svcId] = (player.services[svcId] || 0) + 1;
+                    showMessage(`Purchased ${svc.name}!`, 2000);
+                    updateStatsDisplay();
+                } else {
+                    showMessage("Not enough points to buy this service.", 2000);
+                }
+            });
+        });
+        storeModalEl.classList.remove('hidden');
+    }
+
+    // ============================================================
+    //  MODAL MANAGEMENT
+    // ============================================================
+    function closeInteractionModal() {
+        interactionModalEl.classList.add('hidden');
+        selectedPusher = null;
+        usedServicesForCurrentInteraction = [];
+        document.querySelectorAll('#services-options input[type="checkbox"]').forEach(cb => cb.checked = false);
+        document.getElementById('quark-flip-target-div').classList.add('hidden');
+        document.getElementById('quark-flip-select').value = '';
+        // Reset SWITCH IT UP
+        document.getElementById('switch-it-up-section').classList.add('hidden');
+        document.getElementById('position-item-checkboxes').innerHTML = '';
+        document.getElementById('target-position-div').classList.add('hidden');
+        document.getElementById('target-position-select').value = '';
+        document.getElementById('switch-probability-display').textContent = '';
+    }
+
+    function closeAllModals() {
+        interactionModalEl.classList.add('hidden');
+        storeModalEl.classList.add('hidden');
+        reportModalEl.classList.add('hidden');
+        gameOverModalEl.classList.add('hidden');
+    }
+
+    // ============================================================
+    //  EVENT LISTENERS
+    // ============================================================
+    document.getElementById('close-modal-btn').addEventListener('click', closeInteractionModal);
+    document.getElementById('safe-choice-btn').addEventListener('click', () => processInteraction('safe'));
+    document.getElementById('risk-choice-btn').addEventListener('click', () => processInteraction('risk'));
+    document.getElementById('engage-btn').addEventListener('click', () => showMessage("Choose Safe or Risk first!", 2000));
+    document.getElementById('close-store-btn').addEventListener('click', () => storeModalEl.classList.add('hidden'));
+    document.getElementById('close-report-btn').addEventListener('click', () => reportModalEl.classList.add('hidden'));
+    document.getElementById('restart-game-btn').addEventListener('click', () => { gameOverModalEl.classList.add('hidden'); initGame(); });
+
+    // ============================================================
+    //  GAME LOOP
+    // ============================================================
+    function gameLoop(currentTime) {
+        if (!gameLoopRunning) return;
+        const deltaMs = lastFrameTime ? (currentTime - lastFrameTime) : 16;
+        lastFrameTime = currentTime;
+        handleInput(deltaMs);
+        updateTransition(deltaMs);
+        render();
+        requestAnimationFrame(gameLoop);
+    }
+
+    // ============================================================
+    //  INITIALIZATION
+    // ============================================================
+    function initGame() {
+        player.score        = 0;
+        player.turnsLeft    = INITIAL_TURNS;
+        player.inBonusRound = false;
+        player.services     = { chatUp: 3, buyDrink: 2, complimentOutfit: 1 };
+        player.x            = 200;
+        player.y            = 250;
+        player.currentRoom  = 'lockerRoom';
+        player.animFrame    = 0;
+        player.animTimer    = 0;
+        player.isMoving     = false;
+
+        gamePhaseMessageEl.textContent = '';
+        roomNpcs = {};
+
+        for (const roomId of Object.keys(ROOMS)) {
+            const room = ROOMS[roomId];
+            if (room.npcSlots.length > 0 && room.locationKey) {
+                spawnNpcInRoom(roomId);
+            }
+        }
+
+        updateStatsDisplay();
+        updateRoomIndicator();
+        closeAllModals();
+
+        if (!gameLoopRunning) {
+            gameLoopRunning = true;
+            lastFrameTime   = 0;
+            requestAnimationFrame(gameLoop);
+        }
+    }
+
+    // Start!
+    initGame();
+    </script>
+</body>
+</html>

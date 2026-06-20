@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Queen's Quest: The Buttonhouse Run - Menu</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #1a1a2e; 
+            color: #e0e0e0;
+            overscroll-behavior: none;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 10px;
+        }
+        #menu-screen {
+            position: fixed;
+            inset: 0;
+            background-color: #000000;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 3000; /* Highest z-index for menu */
+            text-align: center;
+            padding: 20px;
+        }
+        #menu-background-image {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            opacity: 0.2;
+        }
+        #menu-title {
+            font-family: 'Press Start 2P', cursive;
+            font-size: clamp(2rem, 8vw, 4.5rem); /* Responsive font size */
+            color: #32CD32; /* Lime Green */
+            text-shadow: 3px 3px #111;
+            position: relative; /* To ensure it's above the background image */
+            margin-bottom: 40px;
+        }
+        #start-game-btn {
+            font-family: 'Press Start 2P', cursive;
+            font-size: clamp(1rem, 4vw, 1.5rem);
+            padding: 15px 30px;
+            background-color: #8a4cac; /* Purple */
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            position: relative;
+            box-shadow: 0 4px #502D6C; /* Darker purple shadow */
+            transition: all 0.1s ease;
+        }
+        #start-game-btn:hover {
+            background-color: #703d8c;
+        }
+        #start-game-btn:active {
+            transform: translateY(2px);
+            box-shadow: 0 2px #502D6C;
+        }
+
+        #game-wrapper {
+            position: relative;
+            width: 800px; 
+            height: 600px; 
+            border-radius: 16px;
+            overflow: hidden; 
+        }
+        canvas {
+            display: block;
+            background-color: #2a2a3e; 
+            border-radius: 16px; 
+            image-rendering: pixelated; 
+            image-rendering: -moz-crisp-edges;
+            image-rendering: crisp-edges;
+        }
+        .ui-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            padding: 15px;
+            box-sizing: border-box;
+            z-index: 10; 
+        }
+        .stats-bar-graphical {
+            display: flex;
+            justify-content: space-around;
+            align-items: center; 
+            background-color: rgba(40, 40, 60, 0.85); 
+            padding: 10px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+            margin-bottom:10px;
+            flex-wrap: wrap; 
+        }
+        .stat-item-graphical {
+            color: #e0c6f0; 
+            font-size: 0.85em; 
+            text-align: center;
+            margin: 2px 5px; 
+        }
+        .stat-item-graphical del { color: #ff8080; margin-right: 4px; }
+        .queen-freq-display {
+            font-size: 0.75em;
+            color: #b0aac0;
+            width: 100%; 
+            text-align: center;
+            margin-top: 4px;
+        }
+        .services-display-graphical {
+            background-color: rgba(40, 40, 60, 0.85);
+            padding: 8px;
+            border-radius: 8px;
+            margin-top: 8px;
+            max-height: 60px; 
+            overflow-y: auto;
+        }
+        .services-display-graphical h3 { font-size: 0.9em; color: #c4a8e1; margin-bottom: 4px; }
+        .services-list-graphical span {
+            background-color: #8a4cac; 
+            color: white;
+            padding: 3px 7px;
+            border-radius: 6px;
+            font-size: 0.75em;
+            margin-right: 5px;
+            margin-bottom: 5px;
+            display: inline-block;
+        }
+        .modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.75); display: flex; align-items: center; justify-content: center; z-index: 1000; padding: 15px; }
+        .modal-content { background-color: #f0e2f7; color: #3d2c5a; padding: 25px; border-radius: 12px; width: 90%; max-width: 600px; max-height: 90vh; overflow-y: auto; box-shadow: 0 10px 30px rgba(0,0,0,0.4); }
+        .btn { padding: 10px 18px; border-radius: 8px; font-weight: 600; cursor: pointer; transition: all 0.2s ease-in-out; border: none; }
+        .btn-primary { background-color: #8a4cac; color: white; }
+        .btn-primary:hover { background-color: #703d8c; }
+        .btn-secondary { background-color: #e0c6f0; color: #3d2c5a; }
+        .btn-secondary:hover { background-color: #d0b0e0; }
+        .btn-danger { background-color: #e53e3e; color: white; }
+        .btn-danger:hover { background-color: #c53030; }
+        .quark-tag { background-color: #c4a8e1; color: #3d2c5a; padding: 4px 8px; border-radius: 6px; font-size: 0.8em; margin-right: 4px; margin-bottom: 4px; display: inline-block; }
+        .modal-content::-webkit-scrollbar { width: 8px; }
+        .modal-content::-webkit-scrollbar-track { background: #dcd0ea; border-radius: 10px; }
+        .modal-content::-webkit-scrollbar-thumb { background: #8a4cac; border-radius: 10px; }
+        .modal-content::-webkit-scrollbar-thumb:hover { background: #703d8c; }
+        #messageBox { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background-color: #8a4cac; color: white; padding: 15px 25px; border-radius: 8px; box-shadow: 0 5px 15px rgba(0,0,0,0.2); z-index: 2000; opacity: 0; transition: opacity 0.5s ease-in-out, bottom 0.5s ease-in-out; text-align: center; }
+        #messageBox.show { opacity: 1; bottom: 40px; }
+        .interaction-prompt { position: absolute; background-color: rgba(255, 255, 255, 0.9); color: #3d2c5a; padding: 8px 12px; border-radius: 6px; font-size: 0.9em; box-shadow: 0 2px 5px rgba(0,0,0,0.2); z-index: 50; }
+    </style>
+</head>
+<body>
+    <div id="menu-screen">
+        <img id="menu-background-image" src="https://images-na.ssl-images-amazon.com/images/S/compressed.photo.goodreads.com/books/1414962933i/53003.jpg" alt="Background">
+        <h1 id="menu-title">Queen's Quest</h1>
+        <button id="start-game-btn">Start Game</button>
+    </div>
+
+    <div id="game-wrapper" class="hidden"> <div class="ui-overlay">
+            <div id="stats-bar-graphical" class="stats-bar-graphical">
+                <div class="stat-item-graphical"><strong>Score:</strong> <span id="player-score">0</span></div>
+                <div class="stat-item-graphical"><strong>Turns:</strong> <span id="turns-left">20</span></div>
+                <div class="stat-item-graphical"><strong>Age:</strong> <span id="queen-age-display">60</span></div>
+                <div class="stat-item-graphical"><strong>Q. Freq:</strong> <span id="queen-freq-ui-display"></span></div>
+                <div id="queen-default-freq-text" class="queen-freq-display"></div>
+            </div>
+            <div id="player-services-display-graphical" class="services-display-graphical">
+                <h3 class="font-semibold">Your Services:</h3>
+                <div id="services-list-graphical" class="flex flex-wrap gap-1"></div>
+            </div>
+             <div id="game-phase-message" class="text-center font-bold text-xl my-2 text-red-400"></div>
+        </div>
+
+        <canvas id="gameCanvas" width="800" height="600"></canvas>
+
+        <div id="interaction-modal" class="modal hidden">
+            <div class="modal-content">
+                <h3 id="modal-title" class="text-2xl font-bold mb-4 text-purple-700">Interact With...</h3>
+                <div id="pusher-details" class="mb-4 space-y-2"></div>
+                <div class="mb-2"><h4 class="font-semibold text-purple-600">Guy's Frequency:</h4> <span id="modal-guy-frequency" class="text-sm"></span></div>
+                <div class="mb-4"><h4 class="font-semibold text-purple-600">Quarks:</h4><div id="pusher-quarks" class="flex flex-wrap gap-1"></div></div>
+                <div class="mb-4">
+                    <h4 class="font-semibold text-purple-600">Use Services (One of each type per encounter):</h4>
+                    <div id="services-options" class="space-y-2 max-h-40 overflow-y-auto"></div>
+                    <p class="text-xs text-gray-600 mt-1">Selected services cost: <span id="selected-services-cost">0</span>. Penalty: <span id="selected-services-penalty">0</span>.</p>
+                    <p id="effective-age-info" class="text-xs text-purple-600 font-semibold mt-1"></p>
+                    <p id="effective-freq-info" class="text-xs text-purple-600 font-semibold mt-1"></p>
+                </div>
+                <div id="quark-flip-target-div" class="mb-4 hidden">
+                    <h4 class="font-semibold text-purple-600">Target Quark for Flip:</h4>
+                    <select id="quark-flip-select" class="w-full p-2 border rounded-md bg-white"></select>
+                </div>
+                <div id="pre-push-info" class="mb-4 p-3 bg-purple-50 rounded-md">
+                    <p class="text-sm">Q. Effective Age: <strong id="modal-effective-age">60</strong> | Q. Effective Freq: <strong id="modal-effective-freq">Tier 0</strong></p>
+                    <p class="text-sm">Guy's Age: <span id="modal-guy-age"></span></p> 
+                    <p class="text-sm">Est. Success (Age): <strong id="modal-age-success-chance">0%</strong> | Est. Success (Freq): <strong id="modal-freq-success-chance">0%</strong></p>
+                    <p class="text-sm font-bold">Overall Est. Success Chance: <strong id="modal-overall-success-chance">0%</strong></p>
+                </div>
+                <div class="mb-6"><h4 class="font-semibold text-purple-600">Choose Approach (if successful push):</h4><div class="flex gap-4">
+                    <button id="safe-choice-btn" class="btn btn-secondary flex-1">Safe</button>
+                    <button id="risk-choice-btn" class="btn btn-danger flex-1">Risk</button>
+                </div></div>
+                <div class="flex justify-end gap-3">
+                    <button id="attempt-push-btn" class="btn btn-primary">Attempt Button Push!</button> 
+                    <button id="close-modal-btn" class="btn btn-secondary">Cancel</button>
+                </div>
+            </div>
+        </div>
+        <div id="store-modal" class="modal hidden">
+            <div class="modal-content"><h3 class="text-2xl font-bold mb-6 text-purple-700">The Backroom Store</h3>
+                <div id="store-warning-message" class="p-3 mb-3 bg-yellow-100 text-yellow-700 border border-yellow-300 rounded-md hidden"></div>
+                <div id="store-items-container" class="space-y-3 mb-6"></div>
+                <div class="text-right"><button id="close-store-btn" class="btn btn-secondary">Close Store</button></div>
+            </div>
+        </div>
+        <div id="report-modal" class="modal hidden">
+            <div class="modal-content"><h3 class="text-2xl font-bold mb-4 text-purple-700">Interaction Report</h3><div id="report-content" class="space-y-2"></div>
+                <div class="text-right mt-6"><button id="close-report-btn" class="btn btn-primary">Continue</button></div>
+            </div>
+        </div>
+        <div id="game-over-modal" class="modal hidden">
+            <div class="modal-content text-center"><h3 id="game-over-title" class="text-3xl font-bold mb-4">Game Over!</h3>
+                <p id="game-over-message" class="text-lg mb-2"></p>
+                <p class="text-2xl mb-6">Final Score: <strong id="final-score" class="text-purple-600">0</strong></p>
+                <button id="restart-game-btn" class="btn btn-primary">Play Again?</button>
+            </div>
+        </div>
+    </div>
+    <div id="messageBox"></div>
+
+    <script>
+    document.addEventListener('DOMContentLoaded', () => { 
+        // --- DOM Elements that are part of the initial page load (menu, game wrapper) ---
+        const menuScreenEl = document.getElementById('menu-screen');
+        const startGameBtn = document.getElementById('start-game-btn');
+        const gameWrapperEl = document.getElementById('game-wrapper');
+        const canvas = document.getElementById('gameCanvas'); 
+        const ctx = canvas.getContext('2d');
+        ctx.imageSmoothingEnabled = false;
+
+        // --- Game Configuration (Constants) ---
+        const QUEEN_AGE = 60; 
+        const MIN_GUY_AGE = 21;
+        const MAX_GUY_AGE = 59; 
+        const INITIAL_TURNS = 15; 
+        const BONUS_ROUND_TURNS = 5;
+        const NUM_INITIAL_PUSHERS = 4; 
+        const MAX_PUSHERS_ON_SCREEN = 6;
+        const STD_CHANCE = 0.3;
+        const PLAYER_SPEED = 4;
+        const PIXEL_SCALE = 3; 
+        const PLAYER_SPRITE_WIDTH_PIXELS = 14; 
+        const PLAYER_SPRITE_HEIGHT_PIXELS = 22; 
+        const NPC_SPRITE_HEIGHT = 32; 
+        const NPC_SPRITE_BODY_WIDTH = 18; 
+        const NPC_SPRITE_HEAD_RADIUS = 8; 
+        const INTERACTION_DISTANCE = 50; 
+        const PASS_OUT_RECOVERY_TURNS = 3; 
+        const STORE_NPC_AWAY_TURNS = 3; 
+
+        const FREQUENCY_TIERS = {
+            QUEEN_DEFAULT: { name: "They find her to charge a new stolen credit card every 24 hours.", points: 0, tier: 0, id: "queenDefault" },
+            MAIL_HERE:     { name: "They Get Their Mail Here", points: 20, tier: 1, id: "mailHere" },
+            ONCE_A_WEEK:   { name: "Once a Week", points: 30, tier: 2, id: "onceAWeek" },
+            ON_PAYDAY:     { name: "On Payday", points: 40, tier: 3, id: "onPayday" }, 
+            ONCE_A_MONTH:  { name: "Once a Month", points: 50, tier: 4, id: "onceAMonth" },
+            LOOMS:         { name: "Looms in Parking Lot, Never Goes in", points: 15, tier: 5, id: "looms" }, 
+            SHY_HOSTING:   { name: "Shy but Hosting Nearby", points: 10, tier: 6, id: "shyHosting" }, 
+            FRESH_MEAT:    { name: "Fresh Meat", points: 5, tier: 7, id: "freshMeat" } 
+        };
+        const QUEEN_DEFAULT_FREQUENCY_ID = FREQUENCY_TIERS.QUEEN_DEFAULT.id;
+
+        const LOCATIONS = { 
+            yourRoom: { name: "Your Room", points: 5 }, hisRoom: { name: "His Room", points: 10 }, weightRoom: { name: "Weight Room", points: 15 },
+            seamRoom: { name: "Seam Room", points: 20 }, coatRoom: { name: "Coat Room", points: 25 }, bathroom: { name: "Bathroom", points: 30 },
+            buttonRoom: { name: "Button Room", points: 40 }
+        };
+        const TIREDNESS_LEVELS = {
+            energetic: { name: "Energetic", points: 30 }, average: { name: "Average", points: 20 }, tired: { name: "Tired", points: 10 }
+        };
+        const QUARK_TYPES = ["up", "down", "top", "bottom", "strange", "charm"];
+        const ALL_SERVICES = [
+            { id: "chatUp", name: "Chat Up", cost: 5, penalty: 1, ageReductionEffect: 5, description: "Appear 5 years younger." },
+            { id: "buyDrink", name: "Buy a Drink", cost: 10, penalty: 2, ageReductionEffect: 10, description: "Appear 10 years younger." },
+            { id: "complimentOutfit", name: "Compliment Outfit", cost: 15, penalty: 3, ageReductionEffect: 15, description: "Appear 15 years younger." },
+            { id: "mysteriousCharm", name: "Mysterious Charm", cost: 30, penalty: 5, description: "Unlocks special persuasions." },
+            { id: "juiceJungle", name: "The Juice of the Jungle", cost: 20, penalty: 0, guyFreqShift: -1, queenFreqShift: 0, description: "Guy's frequency perception shifts 1 tier closer to yours." },
+            { id: "pointWrongDir", name: "The Point in the Wrong Direction", cost: 35, penalty: 0, guyFreqShift: -1, queenFreqShift: 1, description: "Guy's freq perception -1 tier, Your effective freq +1 tier (towards Fresh Meat)." },
+            { id: "liquidEcstasy", name: "The Liquid of Ecstasy", cost: 50, penalty: 0, guyFreqShift: -2, queenFreqShiftSpecial: true, description: "Guy's freq perception -2 tiers. Your effective freq might shift significantly!" }
+        ];
+
+        const rooms = [ 
+            { id: 'lobby', x: 50, y: 50, width: 300, height: 200, color: '#4a4a6a', name: "Lobby", doors: [{ x: 350, y: 125, width: 20, height: 50, to: 'hallway', exitX: 70, exitY: 150 }] },
+            { id: 'hallway', x: 50, y: 300, width: 700, height: 100, color: '#5a5a7a', name: "Hallway", doors: [
+                { x: 200, y: 280, width: 50, height: 20, to: 'lobby', exitX: 150, exitY: 230 },
+                { x: 500, y: 400, width: 50, height: 20, to: 'buttonRoom', exitX: 150, exitY: 70 },
+                { x: 680, y: 325, width: 20, height: 50, to: 'storeRoom', exitX: 70, exitY: 150 }
+            ]},
+            { id: 'buttonRoom', x: 50, y: 450, width: 400, height: 100, color: '#4a4a6a', name: "Button Room", doors: [{ x: 225, y: 430, width: 50, height: 20, to: 'hallway', exitX: 500, exitY: 380 }] },
+            { id: 'storeRoom', x: 550, y: 50, width: 200, height: 200, color: '#6a6a8a', name: "Store", doors: [{ x: 530, y: 125, width: 20, height: 50, to: 'hallway', exitX: 660, exitY: 350 }] },
+        ];
+        let currentRoomIndex = 0;
+
+        // --- Game State Variables ---
+        let player, keys, npcPushers, currentPushersData, shopkeeperSprite, interactableNPC, interactionPromptEl,
+            unconsciousGuyCount, shopkeeperState, shopkeeperReturnEncounters, shopkeeperAttendingGuyDataIndex,
+            shopkeeperIssuedPassOutWarning, gameLoopRunning, lastFrameTime,
+            selectedPusherData, selectedPusherSprite, currentEncounterEffectiveAge, currentEncounterEffectiveQueenFreqTier,
+            usedServicesForCurrentInteraction;
+
+        // --- DOM Elements for game UI ---
+        let playerScoreEl, turnsLeftEl, queenAgeDisplayEl, queenFreqUiDisplayEl, queenDefaultFreqTextEl,
+            servicesListEl, gamePhaseMessageEl, interactionModalEl, storeModalEl, storeWarningMessageEl,
+            reportModalEl, gameOverModalEl, messageBoxEl, modalEffectiveAgeEl, modalEffectiveFreqEl,
+            modalGuyFrequencyEl, modalGuyAgeEl, modalAgeSuccessChanceEl, modalFreqSuccessChanceEl,
+            modalOverallSuccessChanceEl, effectiveAgeInfoEl, effectiveFreqInfoEl, attemptPushBtnModal, 
+            safeRiskChoiceDivModal; 
+
+        const playerSpriteFrames = [ 
+            [ "   HHHHHHHH   ", "  HHHHHHHHHH  ", " HHHHSSEESSHHHH ", "HHH SSSSSSS HHH", "HH  SS LLL SS HH", "    CCCCCCCC    ", "   CCCCCCCCCC   ", "  CCCCCCCCCCCC  ", "  CCCCCCCCCCCC  ", "   CCCCCCCCCC   ", "    CCCCCCCC    ", "    CCCCCCCC    ", "     PPPPPP     ", "    PPPPPPPP    ", "   PPPPPPPPPP   ", "   PPP  PPPP    ", "  PPPPP  PP     ", "  PP XX   PP    ", " XXXX    XXXX   ", "XXXXXX  XXXXXX  ", "                ", "                " ],
+            [ "   HHHHHHHH   ", "  HHHHHHHHHH  ", " HHHHSSEESSHHHH ", "HHH SSSSSSS HHH", "HH  SS LLL SS HH", "    CCCCCCCC    ", "   CCCCCCCCCC   ", "  CCCCCCCCCCCC  ", "  CCCCCCCCCCCC  ", "   CCCCCCCCCC   ", "    CCCCCCCC    ", "    CCCCCCCC    ", "     PPPPPP     ", "    PPPPPPPP    ", "   PPPPPPPPPP   ", "    PPPP  PPP   ", "     PP  PPPPP  ", "    PP   XX PP  ", "   XXXX    XXXX ", "  XXXXXX  XXXXXX", "                ", "                " ]
+        ]; 
+        const playerSpriteColors = {
+            'H': '#D2691E', 'S': '#FFDAB9', 'C': '#FF69B4', 
+            'P': '#000000',  
+            'E': '#333333', 'X': '#A0522D',  
+            'L': '#FF007F'   
+        };
+        
+        function initGameUIElements() {
+            let allElementsFound = true;
+            function getElem(id, isCritical = true) {
+                const elem = document.getElementById(id);
+                if (!elem && isCritical) {
+                    console.error(`CRITICAL FAILURE: Element with ID '${id}' not found! Game cannot initialize UI properly.`);
+                    allElementsFound = false;
+                } else if (!elem && !isCritical) {
+                    // console.warn(`Optional element with ID '${id}' not found.`); 
+                }
+                return elem;
+            }
+
+            playerScoreEl = getElem('player-score');
+            turnsLeftEl = getElem('turns-left');    
+            queenAgeDisplayEl = getElem('queen-age-display'); 
+            queenFreqUiDisplayEl = getElem('queen-freq-ui-display'); 
+            queenDefaultFreqTextEl = getElem('queen-default-freq-text');
+            servicesListEl = getElem('services-list-graphical'); 
+            gamePhaseMessageEl = getElem('game-phase-message'); 
+            interactionModalEl = getElem('interaction-modal');
+            storeModalEl = getElem('store-modal');            
+            storeWarningMessageEl = getElem('store-warning-message', false); 
+            reportModalEl = getElem('report-modal');          
+            gameOverModalEl = getElem('game-over-modal');      
+            messageBoxEl = getElem('messageBox');              
+            modalEffectiveAgeEl = getElem('modal-effective-age');
+            modalEffectiveFreqEl = getElem('modal-effective-freq'); 
+            modalGuyFrequencyEl = getElem('modal-guy-frequency'); 
+            modalGuyAgeEl = getElem('modal-guy-age');            
+            modalAgeSuccessChanceEl = getElem('modal-age-success-chance'); 
+            modalFreqSuccessChanceEl = getElem('modal-freq-success-chance'); 
+            modalOverallSuccessChanceEl = getElem('modal-overall-success-chance'); 
+            effectiveAgeInfoEl = getElem('effective-age-info');    
+            effectiveFreqInfoEl = getElem('effective-freq-info');  
+            attemptPushBtnModal = getElem('attempt-push-btn');    
+            safeRiskChoiceDivModal = interactionModalEl ? interactionModalEl.querySelector('.mb-6') : null; 
+            if (!safeRiskChoiceDivModal && interactionModalEl) { 
+                console.warn("Could not find '.mb-6' (safe/risk div) inside 'interaction-modal'.");
+            }
+
+
+            if (!allElementsFound) {
+                throw new Error("One or more critical UI elements were not found. Game cannot start. Check console for details.");
+            }
+            
+            // Attach listeners (only if elements were found and are part of the game UI)
+            if (document.getElementById('close-modal-btn')) document.getElementById('close-modal-btn').addEventListener('click', closeInteractionModal);
+            if (document.getElementById('safe-choice-btn')) document.getElementById('safe-choice-btn').addEventListener('click', () => processInteractionAfterSafeRisk('safe'));
+            if (document.getElementById('risk-choice-btn')) document.getElementById('risk-choice-btn').addEventListener('click', () => processInteractionAfterSafeRisk('risk'));
+            if (document.getElementById('close-store-btn')) document.getElementById('close-store-btn').addEventListener('click', () => { if(storeModalEl) storeModalEl.classList.add('hidden'); });
+            if (document.getElementById('close-report-btn')) document.getElementById('close-report-btn').addEventListener('click', () => { if(reportModalEl) reportModalEl.classList.add('hidden'); });
+            if (document.getElementById('restart-game-btn')) {
+                document.getElementById('restart-game-btn').addEventListener('click', () => {
+                    if(gameOverModalEl) gameOverModalEl.classList.add('hidden');
+                    gameLoopRunning = false; 
+                    lastFrameTime = 0; 
+                    initGame(); 
+                });
+            }
+            if (attemptPushBtnModal) {
+                attemptPushBtnModal.addEventListener('click', handleAttemptPush);
+            }
+        }
+
+
+        // --- Utility Functions ---
+        function getRandomInt(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
+        function getRandomElement(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+        function showMessage(text, duration = 3000) { 
+            if (messageBoxEl) { 
+                messageBoxEl.textContent = text;
+                messageBoxEl.classList.add('show');
+                setTimeout(() => { messageBoxEl.classList.remove('show'); }, duration);
+            } else {
+                console.warn("MessageBox element not found, cannot show message:", text);
+            }
+        }
+        function distance(x1, y1, x2, y2) { 
+            return Math.sqrt(Math.pow(x2 - x1, 2) + Math.pow(y2 - y1, 2));
+        }
+
+        // --- Game Logic ---
+        let gameHasStarted = false; 
+
+        function initGame() {
+             // Defer the main game setup slightly to ensure DOM is fully ready after elements are made visible
+            setTimeout(() => {
+                try {
+                    initGameUIElements(); 
+                } catch (e) {
+                    console.error("FATAL: Error during UI element initialization in initGame():", e.message);
+                    const gameCanvas = document.getElementById('gameCanvas');
+                    if (gameCanvas) {
+                        const ctx = gameCanvas.getContext('2d');
+                        ctx.clearRect(0,0, gameCanvas.width, gameCanvas.height);
+                        ctx.fillStyle = "red";
+                        ctx.font = "16px Arial";
+                        ctx.textAlign = "center";
+                        ctx.fillText("FATAL ERROR: Game UI failed to load.", gameCanvas.width / 2, gameCanvas.height / 2 - 20);
+                        ctx.fillText("Please check the browser console (F12).", gameCanvas.width / 2, gameCanvas.height / 2 + 10);
+                    }
+                    if (menuScreenEl) menuScreenEl.style.display = 'flex'; // Show menu again on critical failure
+                    if (gameWrapperEl) gameWrapperEl.classList.add('hidden');
+                    gameHasStarted = false; // Allow trying to start again
+                    return; // Stop game initialization
+                }
+                
+                player = { 
+                    score: 0, services: { chatUp: 3, buyDrink: 2, complimentOutfit: 1 }, 
+                    turnsLeft: INITIAL_TURNS, inBonusRound: false,
+                    x: rooms[0].x + 50, y: rooms[0].y + 50, 
+                    isMoving: false, animationFrame: 0, lastMoveTime: 0, animationInterval: 150,
+                    currentEffectiveFrequencyTier: FREQUENCY_TIERS.QUEEN_DEFAULT.tier 
+                };
+                keys = {}; 
+                npcPushers = []; 
+                currentPushersData = []; 
+                shopkeeperSprite = { 
+                    x: rooms[rooms.findIndex(r=>r.id === 'storeRoom')].x + 50, 
+                    y: rooms[rooms.findIndex(r=>r.id === 'storeRoom')].y + 50 + NPC_SPRITE_HEAD_RADIUS,
+                    width: NPC_SPRITE_BODY_WIDTH, height: NPC_SPRITE_HEIGHT, 
+                    color: '#4caf50', headColor: '#a5d6a7', 
+                    roomIndex: rooms.findIndex(r=>r.id === 'storeRoom'), 
+                    type: 'shopkeeper', name: "Shopkeeper"
+                };
+                interactableNPC = null; 
+                if (interactionPromptEl && interactionPromptEl.parentNode) { 
+                    interactionPromptEl.parentNode.removeChild(interactionPromptEl);
+                    interactionPromptEl = null;
+                }
+                unconsciousGuyCount = 0;
+                shopkeeperState = 'store';
+                shopkeeperReturnEncounters = 0;
+                shopkeeperAttendingGuyDataIndex = -1;
+                shopkeeperIssuedPassOutWarning = false;
+                gameLoopRunning = false; 
+                lastFrameTime = 0;
+                usedServicesForCurrentInteraction = [];
+
+                currentRoomIndex = 0;
+                if (gamePhaseMessageEl) gamePhaseMessageEl.textContent = ""; 
+                else console.error("gamePhaseMessageEl is unexpectedly null in initGame AFTER UI init attempt.");
+                
+                spawnInitialPushers();
+                updateStatsDisplay(); 
+                closeAllModals();
+
+                if (!gameLoopRunning) {
+                    gameLoopRunning = true; 
+                    requestAnimationFrame(gameLoop);
+                }
+            }, 0); // End of setTimeout
+        }
+
+        function spawnInitialPushers() { /* ... same ... */ }
+        function spawnNewPusher() { /* ... same ... */ }
+        function generateButtonPusherData() { /* ... same ... */ }
+        function calculateBasePoints(pusherData) { /* ... same ... */ }
+        
+        function updateStatsDisplay() { 
+            if (playerScoreEl) playerScoreEl.textContent = player.score;
+            if (turnsLeftEl) turnsLeftEl.textContent = player.turnsLeft;
+            updateQueenAgeDisplayUI(); 
+            updateQueenFreqDisplayUI(); 
+            if (queenDefaultFreqTextEl) queenDefaultFreqTextEl.textContent = `"${FREQUENCY_TIERS.QUEEN_DEFAULT.name}"`;
+            
+            if (servicesListEl) {
+                servicesListEl.innerHTML = '';
+                let hasServices = false;
+                for (const serviceId in player.services) {
+                    if (player.services[serviceId] > 0) {
+                        hasServices = true;
+                        const service = ALL_SERVICES.find(s => s.id === serviceId);
+                        if (service) {
+                            const serviceSpan = document.createElement('span');
+                            serviceSpan.textContent = `${service.name} (x${player.services[serviceId]})`;
+                            servicesListEl.appendChild(serviceSpan);
+                        }
+                    }
+                }
+                if (!hasServices) servicesListEl.innerHTML = '<span style="color:#aaa; font-size:0.8em;">No services.</span>';
+            } else { console.error("servicesListEl is null in updateStatsDisplay");}
+        }
+
+        function updateQueenAgeDisplayUI(effectiveAge = null) {
+            if (!queenAgeDisplayEl) return;
+            if (effectiveAge !== null && effectiveAge < QUEEN_AGE) {
+                queenAgeDisplayEl.innerHTML = `<del>${QUEEN_AGE}</del> ${effectiveAge}`;
+            } else {
+                queenAgeDisplayEl.textContent = QUEEN_AGE;
+            }
+        }
+
+        function updateQueenFreqDisplayUI(effectiveFreqTier = null) {
+            if (!queenFreqUiDisplayEl) return;
+            const displayTier = effectiveFreqTier !== null ? effectiveFreqTier : player.currentEffectiveFrequencyTier;
+            const freqObject = Object.values(FREQUENCY_TIERS).find(f => f.tier === displayTier);
+            
+            if (effectiveFreqTier !== null && effectiveFreqTier !== FREQUENCY_TIERS.QUEEN_DEFAULT.tier) {
+                queenFreqUiDisplayEl.innerHTML = `<del>T${FREQUENCY_TIERS.QUEEN_DEFAULT.tier}</del> T${displayTier} (${freqObject ? freqObject.name.substring(0,15)+'...' : 'Unknown'})`;
+            } else {
+                queenFreqUiDisplayEl.textContent = `T${displayTier} (${freqObject ? freqObject.name.substring(0,15)+'...' : 'Default'})`;
+            }
+        }
+        
+        function startInteraction(pusherSprite) { /* ... same ... */ }
+        function calculateEffectiveQueenAge() { /* ... same ... */ }
+        function calculateEffectiveQueenFrequencyTier() { /* ... same ... */ }
+        function calculateAgeSuccessChance(effectiveQueenAge, guyAge) { /* ... same ... */ }
+        function calculateFrequencySuccessChance(effectiveQueenFreqTier, guyFreqTier) { /* ... same ... */ }
+        function updateDynamicInteractionInfo() { /* ... same, but add null checks for elements */ 
+            const { currentEffectiveAge, totalReduction: ageReduction } = calculateEffectiveQueenAge();
+            currentEncounterEffectiveAge = currentEffectiveAge;
+            currentEncounterEffectiveQueenFreqTier = calculateEffectiveQueenFrequencyTier();
+            
+            updateQueenAgeDisplayUI(currentEncounterEffectiveAge); 
+            updateQueenFreqDisplayUI(currentEncounterEffectiveQueenFreqTier);
+            
+            if (modalEffectiveAgeEl) modalEffectiveAgeEl.textContent = currentEncounterEffectiveAge;
+            const effectiveFreqObj = Object.values(FREQUENCY_TIERS).find(f => f.tier === currentEncounterEffectiveQueenFreqTier);
+            if (modalEffectiveFreqEl && effectiveFreqObj) modalEffectiveFreqEl.textContent = `Tier ${currentEncounterEffectiveQueenFreqTier} (${effectiveFreqObj.name.substring(0,10)}...)`;
+
+            if (modalGuyAgeEl && selectedPusherData) modalGuyAgeEl.textContent = selectedPusherData.age;
+            
+            if(selectedPusherData && selectedPusherData.frequencyData) { // Ensure data exists
+                const ageSuccess = calculateAgeSuccessChance(currentEncounterEffectiveAge, selectedPusherData.age);
+                const freqSuccess = calculateFrequencySuccessChance(currentEncounterEffectiveQueenFreqTier, selectedPusherData.frequencyData.tier);
+                const overallSuccess = ageSuccess * freqSuccess;
+
+                if(modalAgeSuccessChanceEl) modalAgeSuccessChanceEl.textContent = `${(ageSuccess * 100).toFixed(1)}%`;
+                if(modalFreqSuccessChanceEl) modalFreqSuccessChanceEl.textContent = `${(freqSuccess * 100).toFixed(1)}%`;
+                if(modalOverallSuccessChanceEl) modalOverallSuccessChanceEl.textContent = `${(overallSuccess * 100).toFixed(1)}%`;
+            }
+
+
+            if(effectiveAgeInfoEl) effectiveAgeInfoEl.textContent = ageReduction > 0 ? `Age services make you appear ${ageReduction} years younger.` : "";
+            
+            let freqShiftSummary = "";
+            const queenBaseFreqTier = FREQUENCY_TIERS.QUEEN_DEFAULT.tier;
+            if (currentEncounterEffectiveQueenFreqTier !== queenBaseFreqTier) {
+                freqShiftSummary += `Your effective frequency shifted ${Math.abs(currentEncounterEffectiveQueenFreqTier - queenBaseFreqTier)} tiers. `;
+            }
+            if (selectedPusherData && selectedPusherData.frequencyData) { // Check for selectedPusherData
+                let guyEffectiveFreqTier = selectedPusherData.frequencyData.tier;
+                usedServicesForCurrentInteraction.forEach(s => {
+                    if (s.guyFreqShift) guyEffectiveFreqTier += s.guyFreqShift;
+                });
+                guyEffectiveFreqTier = Math.max(FREQUENCY_TIERS.QUEEN_DEFAULT.tier, Math.min(FREQUENCY_TIERS.FRESH_MEAT.tier, guyEffectiveFreqTier));
+                if (guyEffectiveFreqTier !== selectedPusherData.frequencyData.tier) {
+                    freqShiftSummary += `Guy is perceived ${Math.abs(guyEffectiveFreqTier - selectedPusherData.frequencyData.tier)} tiers differently.`;
+                }
+            }
+            if(effectiveFreqInfoEl) effectiveFreqInfoEl.textContent = freqShiftSummary;
+        }
+        function renderServiceOptionsModal() { /* ... same ... */ }
+        function handleServiceSelectionModal(event, service) { /* ... same ... */ }
+        function updateSelectedServicesCostPenaltyModal() { /* ... same ... */ }
+        function checkMysteriousCharmModal() { /* ... same ... */ }
+        function handleAttemptPush() { /* ... same ... */ }
+        function handlePassOut() { /* ... same ... */ }
+        function decrementPassOutCounters() { /* ... same ... */ }
+        function checkGameOverConditions() { /* ... same ... */ }
+        function triggerGameOver(message) { /* ... same ... */ }
+        function processInteractionAfterSafeRisk(choice) { /* ... same ... */ }
+        function showReport(content) { /* ... same ... */ }
+        function checkGamePhase() { /* ... same ... */ }
+        function gameOver() { /* ... same ... */ }
+        function openStore() { /* ... same ... */ }
+        function closeInteractionModal() { /* ... same ... */ }
+        function closeAllModals() { /* ... same ... */ }
+        function updatePlayerPosition() { /* ... same ... */ }
+        function checkInteractions() { /* ... same, but add null checks for interactionPromptEl.parentNode */ }
+        function drawRoom(room) { /* ... same ... */ }
+        function drawPlayerPixelArt() { /* ... same ... */ }
+        function drawDetailedNPC(sprite) { /* ... same ... */ }
+        function renderGame() { /* ... same ... */ }
+        function gameLoop(currentTime) { /* ... same ... */ }
+
+        // --- Initial Menu Setup ---
+        startGameBtn.addEventListener('click', startGame);
+        window.addEventListener('keydown', (e) => {
+            if (menuScreenEl && menuScreenEl.style.display !== 'none' && (e.key === ' ' || e.key === 'Enter')) {
+                startGame();
+            }
+        });
+
+        function startGame() {
+            if (gameHasStarted) return; 
+            gameHasStarted = true;
+
+            if (menuScreenEl) menuScreenEl.style.display = 'none';
+            if (gameWrapperEl) gameWrapperEl.classList.remove('hidden');
+            initGame(); 
+        }
+    }); 
+    </script>
+</body>
+</html>
